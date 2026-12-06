@@ -84,7 +84,7 @@ function applyCons(sess, d, t, c) {
     case 'unique': { const cols = c.cols.map(x => { const i = K.ci(t, x); if (i < 0) throw E(1072, '42000', `Key column '${x}' doesn't exist in table`); return t.cols[i].name; }); (t.uniques = t.uniques || []).push({ name: c.name || uniqName(t, cols[0]), cols }); break; }
     case 'index': { const cols = c.cols.map(x => { const i = K.ci(t, x); if (i < 0) throw E(1072, '42000', `Key column '${x}' doesn't exist in table`); return t.cols[i].name; }); if (c.name && [...(t.indexes || []), ...(t.uniques || [])].some(i => lc(i.name) === lc(c.name))) throw E(1061, '42000', `Duplicate key name '${c.name}'`); (t.indexes = t.indexes || []).push({ name: c.name || uniqName(t, cols[0]), cols }); break; }
     case 'fk': { c.cols.forEach(x => { if (K.ci(t, x) < 0) throw E(1072, '42000', `Key column '${x}' doesn't exist in table`); }); addFk(sess, d, t, Object.assign({ childCols: c.cols }, c.ref, { table: c.ref.table, cols: c.ref.cols }), c.name, nextFkNo(t)); break; }
-    case 'check': { let nm = c.name; if (!nm) { let n = 1; while ((t.checks || []).some(x => x.name === 'CONSTRAINT_' + n)) n++; nm = 'CONSTRAINT_' + n; } (t.checks = t.checks || []).push({ name: nm, e: c.e, src: exprSrc(c.e) }); break; }
+    case 'check': { let nm = c.name; if (!nm) { let n = 1; while ((t.checks || []).some(x => x.name === 'CONSTRAINT_' + n)) n++; nm = 'CONSTRAINT_' + n; } (t.checks = t.checks || []).push({ name: nm, col: c.col, e: c.e, src: exprSrc(c.e) }); break; }
   }
 }
 function exprSrc(e) { return e.src || K.exprToSql(e); }
@@ -104,7 +104,7 @@ function createTable(sess, s) {
   for (const cd of s.cols) {
     if (cd.pk) applyCons(sess, d, t, { k: 'pk', cols: [cd.name] });
     if (cd.unique) applyCons(sess, d, t, { k: 'unique', cols: [cd.name] });
-    if (cd.check) applyCons(sess, d, t, { k: 'check', e: cd.check, name: null });
+    if (cd.check) applyCons(sess, d, t, { k: 'check', e: cd.check, name: cd.name, col: cd.name });
   }
   for (const c of s.cons) if (c.k !== 'fk') applyCons(sess, d, t, c);
   validateTable(sess, d, t);
@@ -149,7 +149,7 @@ function alterTable(sess, s) {
           if (op.c.pk) applyCons(sess, d, t, { k: 'pk', cols: [c.name] });
           if (op.c.unique) applyCons(sess, d, t, { k: 'unique', cols: [c.name] });
           if (c.ai) { let n = 1; t.rows.forEach(r => { r[at] = n++; }); t.ai = n; }
-          if (op.c.check) applyCons(sess, d, t, { k: 'check', e: op.c.check });
+          if (op.c.check) applyCons(sess, d, t, { k: 'check', e: op.c.check, name: op.c.name, col: op.c.name });
           break;
         }
         case 'dropcol': {
@@ -315,15 +315,15 @@ function defSql(c) {
   if (K.isNum(c.def) && K.isNumType(c.type)) return ' DEFAULT ' + str(c.def);
   return " DEFAULT '" + str(c.def).replace(/'/g, "''") + "'";
 }
-function colSql(c) { return `  ${q(c.name)} ${K.typeStr(c.type)}${c.notNull ? ' NOT NULL' : ''}${c.ai ? ' AUTO_INCREMENT' : defSql(c)}${c.onUpdate ? ' ON UPDATE current_timestamp()' : ''}${c.comment ? " COMMENT '" + c.comment.replace(/'/g, "''") + "'" : ''}`; }
+function colSql(c) { return `  ${q(c.name)} ${K.typeStr(c.type)}${c.notNull ? ' NOT NULL' : ''}${c.ai ? ' AUTO_INCREMENT' : defSql(c)}${c.onUpdate ? ' ON UPDATE current_timestamp()' : ''}${c.comment ? " COMMENT '" + c.comment.replace(/'/g, "''") + "'" : ''}${(c._ck || []).map(x => ' CHECK (' + x + ')').join('')}`; }
 K.showCreate = function (t, dname) {
   if (t.view) return `CREATE ALGORITHM=UNDEFINED DEFINER=\`root\`@\`localhost\` SQL SECURITY DEFINER VIEW \`${t.name}\` AS ${t.viewSql}`;
-  const L = t.cols.map(colSql);
+  const L = t.cols.map(c => colSql(Object.assign({}, c, { _ck: (t.checks || []).filter(x => x.col && lc(x.col) === lc(c.name)).map(x => x.src) })));
   if (t.pk && t.pk.length) L.push(`  PRIMARY KEY (${t.pk.map(q).join(',')})`);
   for (const u of t.uniques || []) L.push(`  UNIQUE KEY ${q(u.name)} (${u.cols.map(q).join(',')})`);
   for (const i of t.indexes || []) L.push(`  KEY ${q(i.name)} (${i.cols.map(q).join(',')})`);
   for (const f of t.fks || []) L.push(`  CONSTRAINT ${q(f.name)} FOREIGN KEY (${f.cols.map(q).join(', ')}) REFERENCES ${f.refDb ? q(f.refDb) + '.' : ''}${q(f.refTable)} (${f.refCols.map(q).join(', ')})${f.onDel !== 'RESTRICT' ? ' ON DELETE ' + f.onDel : ''}${f.onUpd !== 'RESTRICT' ? ' ON UPDATE ' + f.onUpd : ''}`);
-  for (const c of t.checks || []) L.push(`  CONSTRAINT ${q(c.name)} CHECK (${c.src})`);
+  for (const c of (t.checks || []).filter(x => !x.col)) L.push(`  CONSTRAINT ${q(c.name)} CHECK (${c.src})`);
   const ai = t.cols.some(c => c.ai) && t.ai > 1 ? ` AUTO_INCREMENT=${t.ai}` : '';
   return `CREATE TABLE ${q(t.name)} (\n${L.join(',\n')}\n) ENGINE=${t.engine || 'InnoDB'}${ai} DEFAULT CHARSET=${t.charset || 'utf8mb4'}${t.collate ? ' COLLATE=' + t.collate : ' COLLATE=utf8mb4_polish_ci'}${t.comment ? " COMMENT='" + t.comment.replace(/'/g, "''") + "'" : ''}`;
 };

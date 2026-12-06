@@ -179,7 +179,7 @@ function lookup(ctx, e) {
       if (i >= 0 && !(f.hide && f.hide.has(n) && !tn)) { cnt++; if (!hit) hit = [f, i]; }
     }
     if (cnt > 1) throw E(1052, '23000', `Column '${e.n}' in ${ctx.clause || 'field list'} is ambiguous`);
-    if (hit) { if (depth) ctx.correlated = true; return hit; }
+    if (hit) { if (depth) ctx.correlated = true; const al = hit[0].allow; if (al && !al.set.has(n)) throw E(1143, '42000', `SELECT command denied to user '${al.who.user}'@'${al.who.host}' for column '${hit[0].cols[hit[1]]}' in table '${hit[0].tname}'`); return hit; }
     env = env.outer; depth++;
   }
   return null;

@@ -135,11 +135,17 @@ function sourceRows(sess, item, outer, ctxBase) {
       const pseudo = { name: t.name, cols: (t.viewCols || r.cols.map(c => c.name)).map(n => ({ name: n })) };
       return { frames: [frameOf(item.alias || t.name, d.name, pseudo, null)], rows: r.rows.map(row => [frameOf(item.alias || t.name, d.name, pseudo, row)]) };
     }
-    needTable(sess, 'SELECT', d, t, null);
+    let allow = null;
+    if (!hasPriv(sess, 'SELECT', d.name, t.name)) {
+      const cp = sess.acc && sess.acc.colp[lc(d.name) + '.' + lc(t.name)];
+      if (cp && Object.values(cp).some(x => x.size)) allow = cp.SELECT || new Set();
+      else needTable(sess, 'SELECT', d, t, null);
+    }
     const alias = item.alias || t.name;
     const hasChar = t.cols.some(c => c.type.base === 'CHAR');
     const fdb = item.alias ? null : d.name;
-    return { frames: [frameOf(alias, fdb, t, null)], rows: t.rows.map(r => { const f = frameOf(alias, fdb, t, hasChar ? r.map((v, ci2) => (t.cols[ci2].type.base === 'CHAR' && typeof v === 'string' ? v.replace(/ +$/, '') : v)) : r); f.row = r; return [f]; }) };
+    const f0 = frameOf(alias, fdb, t, null); if (allow) f0.allow = { set: allow, who: sess.user };
+    return { frames: [f0], rows: t.rows.map(r => { const f = frameOf(alias, fdb, t, hasChar ? r.map((v, ci2) => (t.cols[ci2].type.base === 'CHAR' && typeof v === 'string' ? v.replace(/ +$/, '') : v)) : r); f.row = r; if (allow) f.allow = { set: allow, who: sess.user }; return [f]; }) };
   }
   if (item.k === 'subq') {
     const r = runSelect(sess, item.q, outer);

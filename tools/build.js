@@ -121,6 +121,8 @@ let ntask = 0, nex = 0;
     DBOUT[lg] = DB_LG;
     // każda baza musi się zbudować
     for (const k of Object.keys(DB_LG)) { try { KCHK.freshServer(DB_LG, [k]); } catch (e) { P('db/' + k + '/' + lg, String(e.message || e)); } }
+    // fragmenty kodu w teorii z przyciskiem ▶ muszą działać
+    SN.forEach((sn, i) => { if (!sn.db || (sn.lang && sn.lang !== 'sql') || sn.err) return; try { const r = KCHK.runSql(tx(sn.code, lg), { dbs: DB_LG, db: dbn(sn.db) }); const bad = r.results.find(x => x.err); if (bad) P(`snippet#${i}/${lg}`, String(bad.err) + ' :: ' + bad.sql.slice(0, 80)); } catch (e) { P(`snippet#${i}/${lg}`, String(e.message || e)); } });
     const out = OUTD[lg] = [];
     for (let ci = 0; ci < COURSE.length; ci++) {
       const ch = COURSE[ci];

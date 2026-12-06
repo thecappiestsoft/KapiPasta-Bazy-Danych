@@ -153,6 +153,7 @@ let ntask = 0, nex = 0;
           if (![1, 2, 3].includes(t.l)) P(w, 'bad level ' + t.l);
           const o = { id, t: t.t, l: t.l }; if (t.kind) o.kind = t.kind;
           o.q = TT(t.q, lg);
+          if (t.er) o.er = JSON.parse(tx(JSON.stringify(t.er), lg)); if (t.notation) o.notation = t.notation;
           const sec = {};
           if (t.why) sec.why = TT(t.why, lg); else if (t.t !== 'code') P(w, 'missing why');
           if (t.hint) o.hint = TT(t.hint, lg);
@@ -160,7 +161,7 @@ let ntask = 0, nex = 0;
           try {
             switch (t.t) {
               case 'quiz': {
-                if (t.svg) o.svg = t.svg; if (t.er) o.er = JSON.parse(tx(JSON.stringify(t.er), lg));
+                if (t.svg) o.svg = t.svg;
                 if (t.kind === 'out') {
                   const spec = specOf(t, lg); const code = tx(t.code, lg).replace(/^\n+|\s+$/g, '');
                   o.code = code; o.lang = spec.lang; o.db = spec.db; if (spec.post) o.post = spec.post; if (spec.get) o.get = spec.get; if (spec.files) o.files = spec.files; if (t.use) o.use = t.use; if (t.inMysql) o.inMysql = true;

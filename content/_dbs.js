@@ -338,3 +338,9 @@ INSERT INTO lowisko (ryby_id, akwen, wojewodztwo, rodzaj) VALUES
 (4, 'Wisła', 'małopolskie', 2), (5, 'Zalew Wiślany', 'pomorskie', 3), (6, 'Dunajec', 'małopolskie', 2), (1, 'Jezioro Śniardwy', 'warmińsko-mazurskie', 1),
 (3, 'Jezioro Wigry', 'podlaskie', 1), (7, 'Staw Rybny', 'śląskie', 4), (8, 'Odra', 'opolskie', 2);
 `);
+
+// Pusta baza do zadań projektowych (CREATE TABLE).
+DICT_ADD({ projekt: 'project' });
+DBDEF('projekt', `
+CREATE DATABASE projekt;
+`);

@@ -384,7 +384,7 @@ function Parser(src) {
     const l = [];
     do {
       let words = [];
-      while (T[p].k === 'w' && !isW('ON')) { words.push(T[p].v.toUpperCase()); p++; if (isO('(') || isO(',') || isW('ON')) break; }
+      while (T[p].k === 'w' && !isW('ON') && !isW('FROM') && !isW('TO')) { words.push(T[p].v.toUpperCase()); p++; if (isO('(') || isO(',') || isW('ON')) break; }
       let priv = words.join(' ').replace(/ PRIVILEGES$/, '');
       if (!priv) throw err();
       let cols = null; if (isO('(')) { p++; cols = [identAny()]; while (optO(',')) cols.push(identAny()); O(')'); }
@@ -430,6 +430,7 @@ function Parser(src) {
       case 'REVOKE': {
         p++; const privs = privList(); let on = null;
         if (privs.length === 1 && privs[0].priv === 'ALL' && optO(',')) { W('GRANT', 'OPTION'); W('FROM'); return { k: 'revokeall', users: userSpecs() }; }
+        if (isW('FROM') && privs.some(x => /^ALL/i.test(x.priv)) && privs.some(x => /GRANT\s+OPTION/i.test(x.priv))) { W('FROM'); return { k: 'revokeall', users: userSpecs() }; }
         W('ON'); on = privTarget(); W('FROM'); return { k: 'revoke', privs, on, users: userSpecs() };
       }
       case 'SET': {

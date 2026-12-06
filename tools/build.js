@@ -61,7 +61,7 @@ function shuffleSeeded(a, seed) { let h = 2166136261; for (const c of seed) { h 
 const norm = s => String(s == null ? '' : s).replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
 
 /* ---------- uruchamianie (wspólne z aplikacją: js/dbcheck.js) ---------- */
-let DB_LG = {}, CUR_LG = 'pl';
+let DB_LG = {}, CUR_LG = 'pl', DB_NEEDS = {};
 const dbn = d => asArr(d).map(n => tx(n, CUR_LG));
 // pliki zadań: '@dump:baza' = zrzut mysqldump bazy kursu, '@dump:baza:db' = z CREATE DATABASE / USE
 function resolveFiles(files) { if (!files) return files; const o = {}; for (const [k, v] of Object.entries(files)) { const m = /^@dump:([\w$\u0080-\uffff]+)(:db)?$/.exec(v); o[k] = m ? K.dump(KCHK.freshServer(DB_LG, [m[1]]), m[1], { db: !!m[2] }) : v; } return o; }
@@ -117,10 +117,11 @@ let ntask = 0, nex = 0;
 (async () => {
   for (const lg of LGS) {
     DB_LG = {}; for (const [k, v] of Object.entries(DBS)) DB_LG[tx(k, lg)] = tx(v, lg); CUR_LG = lg;
+    DB_NEEDS = {}; DB_NEEDS[tx('konta', lg)] = ['biblioteka', 'hotel', 'skryptorium'].map(x => tx(x, lg)); // konta nadaje uprawnienia do tabel innych baz
     for (const k of Object.keys(KCHK.SRV_CACHE)) delete KCHK.SRV_CACHE[k];
     DBOUT[lg] = DB_LG;
     // każda baza musi się zbudować
-    for (const k of Object.keys(DB_LG)) { try { KCHK.freshServer(DB_LG, [k]); } catch (e) { P('db/' + k + '/' + lg, String(e.message || e)); } }
+    for (const k of Object.keys(DB_LG)) { try { KCHK.freshServer(DB_LG, (DB_NEEDS[k] || []).concat([k])); } catch (e) { P('db/' + k + '/' + lg, String(e.message || e)); } }
     // fragmenty kodu w teorii z przyciskiem ▶ muszą działać
     SN.forEach((sn, i) => { if (!sn.db || (sn.lang && sn.lang !== 'sql') || sn.err) return; try { const r = KCHK.runSql(tx(sn.code, lg), { dbs: DB_LG, db: dbn(sn.db) }); const bad = r.results.find(x => x.err); if (bad) P(`snippet#${i}/${lg}`, String(bad.err) + ' :: ' + bad.sql.slice(0, 80)); } catch (e) { P(`snippet#${i}/${lg}`, String(e.message || e)); } });
     const out = OUTD[lg] = [];
@@ -164,9 +165,9 @@ let ntask = 0, nex = 0;
                 if (t.svg) o.svg = t.svg;
                 if (t.kind === 'out') {
                   const spec = specOf(t, lg); const code = tx(t.code, lg).replace(/^\n+|\s+$/g, '');
-                  o.code = code; o.lang = spec.lang; o.db = spec.db; if (spec.post) o.post = spec.post; if (spec.get) o.get = spec.get; if (spec.files) o.files = spec.files; if (t.use) o.use = t.use; if (t.inMysql) o.inMysql = true;
+                  o.code = code; o.lang = spec.lang; o.db = spec.db; if (spec.post) o.post = spec.post; if (spec.get) o.get = spec.get; if (spec.files) o.files = spec.files; if (t.use) o.use = t.use; if (spec.user) o.user = spec.user; if (t.inMysql) o.inMysql = true;
                   let shown;
-                  if (spec.lang === 'sql') shown = sqlOutAnswer(KCHK.runSql(code, { dbs: DB_LG, db: spec.db, use: spec.use }), t.show);
+                  if (spec.lang === 'sql') shown = sqlOutAnswer(KCHK.runSql(code, { dbs: DB_LG, db: spec.db, use: spec.use, user: spec.user }), t.show);
                   else if (spec.lang === 'php') { const r = KCHK.runPhp(code, { dbs: DB_LG, db: spec.db, post: spec.post, get: spec.get, files: spec.files }); shown = t.show === 'html' ? r.html.trim() : KCHK.visibleText(r.html); }
                   else if (spec.lang === 'py') { const r = await runPython(code, KCHK.freshServer(DB_LG, spec.db)); shown = norm(r.out + (r.code ? r.err.split('\n').pop() : '')); }
                   else if (spec.lang === 'cli') { const r = KCHK.runCli(code, { dbs: DB_LG, db: spec.db, files: spec.files, inMysql: t.inMysql, use: t.use }); shown = norm(norm(r.out).split('\n').slice(-((t.lastLines || 999))).join('\n')); }

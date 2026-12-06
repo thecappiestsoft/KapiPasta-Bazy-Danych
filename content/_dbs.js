@@ -381,3 +381,14 @@ INSERT INTO rejestr VALUES
 (3, 14, '2026-05-20', 'Sowa', '30-001', 'Kraków', 'Ferdydurke', 'Witold Gombrowicz'),
 (4, 13, '2026-06-01', 'Kos', '32-050', 'Skawina', 'Solaris', 'Stanisław Lem');
 `);
+
+// Konta użytkowników do działu o uprawnieniach (ładowane razem z bazą biblioteka).
+DICT_ADD({ konta: 'accounts', kustosz: 'curator', praktykant: 'intern' });
+DBDEF('konta', `
+CREATE DATABASE konta;
+CREATE USER 'kustosz'@'localhost' IDENTIFIED BY 'ksiazka';
+GRANT SELECT, INSERT, UPDATE ON biblioteka.* TO 'kustosz'@'localhost';
+CREATE USER 'praktykant'@'localhost' IDENTIFIED BY 'kapi';
+GRANT SELECT (tytul, cena) ON biblioteka.ksiazki TO 'praktykant'@'localhost';
+GRANT SELECT ON biblioteka.kategorie TO 'praktykant'@'localhost';
+`);

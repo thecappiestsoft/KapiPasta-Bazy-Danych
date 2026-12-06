@@ -248,6 +248,7 @@ const PRIV_OK = new Set(K.PRIV_ORDER.concat(['ALL', 'USAGE', 'GRANT OPTION', 'SH
 function normPriv(p) { p = p.replace(/\s+/g, ' ').toUpperCase(); if (p === 'ALL PRIVILEGES') p = 'ALL'; if (!PRIV_OK.has(p)) throw K.syntax(p); return p; }
 function grantStmt(sess, s, revoke) {
   const isRoot = sess.acc.glob.has('ALL');
+  if (!isRoot && !(sess.acc.grant['*.*'] || sess.acc.grant[(s.on.db || sess.db) + '.*']) && s.on.tb && s.on.tb !== '*') throw E(1142, '42000', `${revoke ? 'REVOKE' : 'GRANT'} command denied to user '${sess.user.user}'@'${sess.user.host}' for table '${lc(s.on.tb)}'`);
   if (!isRoot && !(sess.acc.grant['*.*'] || sess.acc.grant[(s.on.db || sess.db) + '.*'])) throw E(1044, '42000', `Access denied for user '${sess.user.user}'@'${sess.user.host}' to database '${s.on.db || sess.db || ''}'`);
   let db = s.on.db, tb = s.on.tb;
   if (db === null) { if (!sess.db) throw E(1046, '3D000', 'No database selected'); db = sess.srv.db(sess.db).name; }
@@ -262,7 +263,8 @@ function grantStmt(sess, s, revoke) {
     if (p.cols && tdef) for (const c of p.cols) if (K.ci(tdef, c) < 0) throw E(1054, '42S22', `Unknown column '${c}' in '${tdef.name}'`);
   }
   for (const u of s.users) {
-    const acc = sess.srv.users[userKey(u)];
+    let acc = sess.srv.users[userKey(u)];
+    if (!acc && !revoke && (u.pass !== undefined || u.hash)) { sess.srv.addUser(u.user, u.host, u.pass || '', u.hash); acc = sess.srv.users[userKey(u)]; } // GRANT … IDENTIFIED BY tworzy konto
     if (!acc) { if (revoke) throw E(1141, '42000', `There is no such grant defined for user '${u.user}' on host '${u.host}'`); throw E(1133, '28000', "Can't find any matching row in the user table"); }
     if (u.pass !== undefined) acc.hash = K.passHash(u.pass);
     const dk = lc(db), tk = lc(db) + '.' + lc(tb);

@@ -150,7 +150,7 @@ async function runCode(code, o) {
   // o: { lang, db:[...], use, post, get, files, inMysql, stdin }
   const lang = o.lang || 'sql'; const dbs = dbsLang(); S.codeRuns = (S.codeRuns || 0) + 1; saveSoon();
   if (o.db && o.db.length) CUR_DB = o.db[0];
-  if (lang === 'sql') { const r = KCHK.runSql(code, { dbs, db: o.db || [], use: o.use, force: true }); return { lang, results: r.results, srv: r.srv, db0: o.use || (o.db && o.db[0]) }; }
+  if (lang === 'sql') { const r = KCHK.runSql(code, { dbs, db: o.db || [], use: o.use, user: o.user, force: true }); return { lang, results: r.results, srv: r.srv, db0: o.use || (o.db && o.db[0]) }; }
   if (lang === 'php') { const r = KCHK.runPhp(code, { dbs, db: o.db || [], post: o.post, get: o.get, files: o.files }); return { lang, html: r.html, err: r.err, srv: r.srv }; }
   if (lang === 'cli') { const r = KCHK.runCli(code, { dbs, db: o.db || [], files: o.files, inMysql: o.inMysql, use: o.use }); return { lang, out: r.out, srv: r.srv }; }
   if (lang === 'py') { const srv = KCHK.freshServer(dbs, o.db || []); try { const r = await pyRun(code, srv, o.stdin); return Object.assign({ lang, srv }, r); } catch (e) { return { lang, out: '', err: tr('pyFail'), code: 1 }; } }
@@ -221,9 +221,10 @@ function dbbServer(names) { const k = S.lang + '|' + names.join(','); if (!DBB.s
 function dbBrowse(id, names, code) {
   names = (names || []).filter(Boolean); if (!names.length) return '';
   const pl = S.lang === 'pl'; V.dbb = V.dbb || {}; const st = V.dbb[id] || (V.dbb[id] = { open: !!DBB.pref, db: names[0], tbl: null, mode: 'data' });
-  let h = `<div class="dbb"><button class="btn sm ghost" data-act="dbbopen">${st.open ? '▾' : '▸'} 🗄️ ${pl ? 'Podgląd bazy' : 'Browse database'}: <b>${esc(names.join(', '))}</b></button>`;
+  let h = `<div class="dbb"><button class="btn sm ghost" data-act="dbbopen">${st.open ? '▾' : '▸'} 🗄️ ${pl ? 'Podgląd bazy' : 'Browse database'}: <b>${esc(names.filter(n => !/^(konta|accounts)$/.test(n)).join(', ') || names.join(', '))}</b></button>`;
   if (!st.open) return h + '</div>';
   let srv; try { srv = dbbServer(names); } catch (e) { return h + '</div>'; }
+  { const full = names.filter(n => srv.db(n) && Object.keys(srv.db(n).tables).length); if (full.length) { names = full; if (!names.includes(st.db)) st.db = names[0]; } }
   const d = srv.db(st.db) || srv.db(names[0]); if (!d) return h + '</div>';
   const tabs = Object.keys(d.tables).sort((a, b) => a.localeCompare(b));
   if (!st.tbl || !d.tables[st.tbl]) { const m = String(code || '').match(/\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+`?([\w$\u0080-\uffff]+)/i); const hit = m && tabs.find(n => n.toLowerCase() === m[1].toLowerCase()); const plain = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'); const pc = plain(code || ''); st.tbl = hit || tabs.find(n => new RegExp('\\b' + n + '\\b', 'i').test(code || '')) || tabs.find(n => n.length > 4 && new RegExp('\\b' + plain(n).slice(0, 5)).test(pc)) || tabs[0] || null; }
@@ -406,7 +407,7 @@ document.addEventListener('click', async e => {
     case 'runex': { const ex = L && L.ex[+a]; if (!ex) return; V.exrun['ex' + a] = { busy: true, lang: ex.lang }; renderMain(); V.exrun['ex' + a] = await runCode(ex.code, ex); renderMain(); return; }
     case 'runsnip': { const s = V.snipSrc && V.snipSrc[a]; if (!s) return; V.snip[a] = await runCode(s.code, s); renderMain(); return; }
     case 'tryex': case 'trysnip': { const src = act === 'tryex' ? L && L.ex[+a] : V.snipSrc && V.snipSrc[a]; if (!src) return; SBX.lang = src.lang || 'sql'; if (src.db && src.db[0]) SBX.db = src.db[0]; SBX.code[SBX.lang] = src.code + '\n'; SBX.run = null; SBX.srv = null; go('sandbox'); return; }
-    case 'runout': { const t = curTask(); if (!t) return; const A = V.ans[t.id]; A.run = await runCode(t.code, { lang: t.lang, db: t.db, use: t.use, post: t.post, get: t.get, files: t.files, inMysql: t.inMysql }); renderMain(); return; }
+    case 'runout': { const t = curTask(); if (!t) return; const A = V.ans[t.id]; A.run = await runCode(t.code, { lang: t.lang, db: t.db, use: t.use, user: t.user, post: t.post, get: t.get, files: t.files, inMysql: t.inMysql }); renderMain(); return; }
     case 'runfill': { const t = curTask(); if (!t || !t.ck) return; const sol = sec(t).sol || []; let i = 0; const code = t.code.replace(/___/g, () => sol[i++] || ''); V.ans[t.id].run = await runCode(code, t.ck); renderMain(); return; }
     case 'runbug': { const t = curTask(); if (!t || !t.ck) return; V.ans[t.id].run = await runCode(t.code, t.ck); renderMain(); return; }
     case 'runcode': return codeRun();

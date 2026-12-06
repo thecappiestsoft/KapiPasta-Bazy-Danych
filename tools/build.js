@@ -170,6 +170,7 @@ let ntask = 0, nex = 0;
                   else if (spec.lang === 'py') { const r = await runPython(code, KCHK.freshServer(DB_LG, spec.db)); shown = norm(r.out + (r.code ? r.err.split('\n').pop() : '')); }
                   else if (spec.lang === 'cli') { const r = KCHK.runCli(code, { dbs: DB_LG, db: spec.db, files: spec.files, inMysql: t.inMysql, use: t.use }); shown = norm(norm(r.out).split('\n').slice(-((t.lastLines || 999))).join('\n')); }
                   shown = norm(shown);
+                  if (process.env.SHOWOUT) console.log('  [' + lg + '] ' + (t.q ? String(pickT(t.q, lg)).slice(0, 40) : '') + ' => ' + JSON.stringify(shown));
                   if (!shown) P(w, 'out: empty value');
                   const wrong = (t.wrong || []).map(x => norm(tx(pickT(x, lg), lg)));
                   const opts = [shown].concat(wrong);

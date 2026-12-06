@@ -56,25 +56,30 @@ function integrityBox(k, o) {
 <p>${I.issues.length ? I.issues.map(x => '⚠️ ' + esc(x)).join('<br>') : (o.ver ? '✔ ' + esc(tr('tVerOk', { n: o.ver.ok })) : esc(tr('tNoVer')))}</p>
 ${I.codeDone ? `<div class="row-btns"><button class="btn" data-act="tverify" data-a="${esc(k)}">🔍 ${tr('tVerify')}</button></div>` : ''}`;
 }
-/* efekty kształcenia (podstawa programowa INF.04 – programowanie aplikacji mobilnych) */
+/* efekty kształcenia (INF.03 – bazy danych: pojęcia, diagramy E/R, język SQL) */
 const EKS = [
-  ['1', { pl: 'wykorzystuje środowisko programistyczne dla aplikacji mobilnych', en: 'uses a development environment for mobile apps' }, true],
-  ['1.1', { pl: 'dobiera środowisko programistyczne do określonych zadań i języka programowania (np. Visual Studio, Android Studio, XCode)', en: 'chooses a development environment for given tasks and a programming language (e.g. Visual Studio, Android Studio, XCode)' }],
-  ['1.2', { pl: 'stosuje środowiska IDE, RAD', en: 'uses IDE and RAD environments' }],
-  ['1.3', { pl: 'rozpoznaje narzędzia wykorzystywane w procesie tworzenia aplikacji mobilnych', en: 'recognises the tools used in building mobile apps' }],
-  ['2', { pl: 'programuje aplikacje mobilne', en: 'programs mobile apps' }, true],
-  ['2.1', { pl: 'programuje aplikacje w jednym z systemów mobilnych: iOS lub Android', en: 'programs apps for one mobile system: iOS or Android' }],
-  ['2.2', { pl: 'stosuje języki programowania dedykowane dla aplikacji mobilnych na systemach iOS lub Android: Objective-C lub Swift lub Java lub C#', en: 'uses programming languages for mobile apps on iOS or Android: Objective-C, Swift, Java or C#' }],
-  ['2.3', { pl: 'programuje przechowywanie danych i preferencji użytkownika w aplikacjach mobilnych', en: 'programs storing data and user preferences in mobile apps' }],
-  ['2.4', { pl: 'identyfikuje elementy UI aplikacji mobilnej (przyciski, nawigacja, okna dialogowe, listy, formularze, paski narzędziowe, grafika, animacje, dźwięk)', en: 'identifies mobile UI elements (buttons, navigation, dialogs, lists, forms, toolbars, graphics, animations, sound)' }],
-  ['2.5', { pl: 'programuje interfejs użytkownika za pomocą języka XAML (w Androidzie: XML)', en: 'programs the user interface in XAML (on Android: XML)' }],
-  ['2.6', { pl: 'programuje aplikacje mobilne przy wykorzystaniu elementów UI', en: 'programs mobile apps using UI elements' }],
-  ['2.7', { pl: 'programuje proste aplikacje mobilne typu zegar, powiadamianie, kalendarz, formularz, lokalizacja (system nawigacji satelitarnej)', en: 'programs simple mobile apps such as a clock, notifications, a calendar, a form, location (satellite navigation)' }],
-  ['2.8', { pl: 'pobiera i wysyła dane z lub do internetu dla aplikacji mobilnej', en: 'downloads and sends data from or to the internet for a mobile app' }],
-  ['2.9', { pl: 'programuje aplikację mobilną korzystającą z bazy danych', en: 'programs a mobile app using a database' }],
-  ['2.10', { pl: 'tworzy aplikacje dostosowane do danej platformy mobilnej (np. system Android smartfon, system Android Tablet, IPAD IPhone)', en: 'builds apps adapted to a mobile platform (e.g. an Android phone, an Android tablet, iPad, iPhone)' }],
-  ['2.11', { pl: 'uruchamia aplikacje mobilne', en: 'runs mobile apps' }],
-  ['2.12', { pl: 'przygotowuje aplikacje do publikacji w sklepie', en: 'prepares apps for publishing in a store' }],
+  ['1', { pl: 'posługuje się pojęciami dotyczącymi baz danych', en: 'uses database concepts' }, true],
+  ['1.1', { pl: 'określa pojęcia związane z bazami danych: encja, związki encji, atrybuty encji, klucz relacji', en: 'defines database concepts: entity, relationships, attributes, relation key' }],
+  ['1.2', { pl: 'określa typy danych używanych w bazach danych', en: 'identifies data types used in databases' }],
+  ['1.3', { pl: 'stosuje odpowiednie typy danych przy zdefiniowaniu encji', en: 'uses suitable data types when defining entities' }],
+  ['1.4', { pl: 'rozpoznaje postacie normalne baz danych', en: 'recognises database normal forms' }],
+  ['1.5', { pl: 'opisuje cechy relacyjnej bazy danych', en: 'describes the features of a relational database' }],
+  ['2', { pl: 'tworzy diagramy E/R (Entity-Relationship Diagram)', en: 'creates E/R (Entity-Relationship) diagrams' }, true],
+  ['2.1', { pl: 'charakteryzuje typy notacji diagramów E/R', en: 'describes E/R diagram notations' }],
+  ['2.2', { pl: 'rozróżnia bloki składowe diagramów E/R', en: 'distinguishes the building blocks of E/R diagrams' }],
+  ['2.3', { pl: 'analizuje diagramy E/R', en: 'analyses E/R diagrams' }],
+  ['2.4', { pl: 'definiuje encje i atrybuty encji', en: 'defines entities and their attributes' }],
+  ['2.5', { pl: 'definiuje związki między encjami i określa ich liczebność', en: 'defines relationships between entities and their cardinality' }],
+  ['2.6', { pl: 'dobiera typ danych do określonych atrybutów encji', en: 'chooses data types for given entity attributes' }],
+  ['2.7', { pl: 'określa klucz główny dla encji', en: 'sets the primary key of an entity' }],
+  ['4', { pl: 'stosuje strukturalny język zapytań SQL (Structured Query Language)', en: 'uses SQL (Structured Query Language)' }, true],
+  ['4.1', { pl: 'opisuje polecenia języka SQL', en: 'describes SQL statements' }],
+  ['4.2', { pl: 'stosuje polecenia języka SQL', en: 'uses SQL statements' }],
+  ['4.3', { pl: 'definiuje struktury baz danych przy użyciu instrukcji języka zapytań', en: 'defines database structures with SQL statements' }],
+  ['4.4', { pl: 'wyszukuje informacje w bazie danych przy użyciu języka SQL', en: 'finds information in a database with SQL' }],
+  ['4.5', { pl: 'zmienia rekordy w bazie danych przy użyciu języka SQL', en: 'changes records in a database with SQL' }],
+  ['4.6', { pl: 'usuwa rekordy w bazie danych przy użyciu języka SQL', en: 'deletes records in a database with SQL' }],
+  ['4.7', { pl: 'tworzy skrypty w strukturalnym języku zapytań', en: 'writes SQL scripts' }],
 ];
 function ekTable(C, list) {
   const lg = S.lang === 'en' ? 'en' : 'pl';
@@ -88,8 +93,8 @@ function ekTable(C, list) {
 }
 /* re-run the student's code from the progress file with the same checks the app uses */
 async function verifyCode(t, src) {
-  if (!src || typeof src !== 'object' || !window.KD) return false;
-  try { const r = await KD.check(src, S.course, t.steps || [], {}); return !!r.pass; } catch (e) { return false; }
+  if (!src || !window.dbVerify) return false;
+  try { return !!(await dbVerify(t, src)); } catch (e) { return false; }
 }
 async function verifyStudent(k) {
   const o = T.students[k]; if (!o) return; const ix = taskIndex(); let ok = 0, bad = 0;

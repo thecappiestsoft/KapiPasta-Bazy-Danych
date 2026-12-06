@@ -63,13 +63,15 @@ const norm = s => String(s == null ? '' : s).replace(/\r/g, '').replace(/[ \t]+\
 /* ---------- uruchamianie (wspólne z aplikacją: js/dbcheck.js) ---------- */
 let DB_LG = {}, CUR_LG = 'pl';
 const dbn = d => asArr(d).map(n => tx(n, CUR_LG));
+// pliki zadań: '@dump:baza' = zrzut mysqldump bazy kursu, '@dump:baza:db' = z CREATE DATABASE / USE
+function resolveFiles(files) { if (!files) return files; const o = {}; for (const [k, v] of Object.entries(files)) { const m = /^@dump:([\w$\u0080-\uffff]+)(:db)?$/.exec(v); o[k] = m ? K.dump(KCHK.freshServer(DB_LG, [m[1]]), m[1], { db: !!m[2] }) : v; } return o; }
 const specOf = (t, lg) => {
   const s = { lang: t.lang || 'sql', db: dbn(t.db) };
   for (const k of ['use', 'mode', 'names', 'inMysql', 'user', 'allowErr', 'out', 'stdin']) if (t[k] !== undefined) s[k] = (k === 'use' || k === 'user') ? tx(t[k], CUR_LG) : t[k];
   if (t.probe) s.probe = t.probe.map(p => tx(p, lg));
   if (t.post) s.post = JSON.parse(tx(JSON.stringify(t.post), lg));
   if (t.get) s.get = JSON.parse(tx(JSON.stringify(t.get), lg));
-  if (t.files) s.files = JSON.parse(tx(JSON.stringify(t.files), lg));
+  if (t.files) s.files = resolveFiles(JSON.parse(tx(JSON.stringify(t.files), lg)));
   if (s.lang === 'sql' && !s.mode) s.mode = 'auto';
   return s;
 };
@@ -133,7 +135,7 @@ let ntask = 0, nex = 0;
           const w = `${ch.id}/${L.id}/ex${k}/${lg}`;
           const E = { title: tx(pickT(ex.title, lg), lg), code: tx(ex.code, lg).replace(/^\n+|\s+$/g, ''), lang: ex.lang || 'sql', db: dbn(ex.db) };
           for (const kk of ['use', 'inMysql', 'user']) if (ex[kk] !== undefined) E[kk] = typeof ex[kk] === 'string' ? tx(ex[kk], lg) : ex[kk];
-          if (ex.post) E.post = JSON.parse(tx(JSON.stringify(ex.post), lg)); if (ex.get) E.get = JSON.parse(tx(JSON.stringify(ex.get), lg)); if (ex.files) E.files = JSON.parse(tx(JSON.stringify(ex.files), lg));
+          if (ex.post) E.post = JSON.parse(tx(JSON.stringify(ex.post), lg)); if (ex.get) E.get = JSON.parse(tx(JSON.stringify(ex.get), lg)); if (ex.files) E.files = resolveFiles(JSON.parse(tx(JSON.stringify(ex.files), lg)));
           if (ex.cap) E.cap = TT(ex.cap, lg);
           if (ex.err) E.err = true;
           LL.ex.push(E); if (lg === LGS[0]) nex++;
@@ -164,7 +166,7 @@ let ntask = 0, nex = 0;
                   if (spec.lang === 'sql') shown = sqlOutAnswer(KCHK.runSql(code, { dbs: DB_LG, db: spec.db, use: spec.use }), t.show);
                   else if (spec.lang === 'php') { const r = KCHK.runPhp(code, { dbs: DB_LG, db: spec.db, post: spec.post, get: spec.get, files: spec.files }); shown = t.show === 'html' ? r.html.trim() : KCHK.visibleText(r.html); }
                   else if (spec.lang === 'py') { const r = await runPython(code, KCHK.freshServer(DB_LG, spec.db)); shown = norm(r.out + (r.code ? r.err.split('\n').pop() : '')); }
-                  else if (spec.lang === 'cli') { const r = KCHK.runCli(code, { dbs: DB_LG, db: spec.db, files: spec.files, inMysql: t.inMysql, use: t.use }); shown = norm(r.out.split('\n').slice(-((t.lastLines || 999))).join('\n')); }
+                  else if (spec.lang === 'cli') { const r = KCHK.runCli(code, { dbs: DB_LG, db: spec.db, files: spec.files, inMysql: t.inMysql, use: t.use }); shown = norm(norm(r.out).split('\n').slice(-((t.lastLines || 999))).join('\n')); }
                   shown = norm(shown);
                   if (!shown) P(w, 'out: empty value');
                   const wrong = (t.wrong || []).map(x => norm(tx(pickT(x, lg), lg)));

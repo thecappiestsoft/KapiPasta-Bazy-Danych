@@ -6,7 +6,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       # Repozytorium używa skrótów SHA-256 – actions/checkout zakłada SHA-1 i nie umie go pobrać,
       # więc pobieramy kod ręcznie (git sam rozpoznaje format przy fetch do repo SHA-256).
@@ -25,9 +25,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Playwright + Chromium
-        run: |
-          pip install playwright
-          python -m playwright install --with-deps chromium
+      # Python jest potrzebny do sprawdzania zadań z mysql.connector (tools/pyrun.js uruchamia python3).
       - name: Build and verify all content
-        run: CHROME=$(python -c "from playwright.sync_api import sync_playwright as p; s=p().start(); print(s.chromium.executable_path); s.stop()") node tools/build.js --check
+        run: node tools/build.js --check
+      - name: Single-file bundle
+        run: node tools/build.js && node tools/bundle.js

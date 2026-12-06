@@ -384,7 +384,7 @@ async function sbRun() {
 function openStudio(spec, from) {
   closeStudio();
   const d = document.createElement('div'); d.className = 'studio-ov'; d.id = 'studio';
-  d.innerHTML = `<div class="studio-bar"><span class="lg">${logoSvg()}</span><b>${tr('studioOpen').replace(/^.*? /, '')}</b><span class="muted">(${tr('studioD')})</span><span class="sp"></span>${from === 'sb' ? `<button class="btn sm pri" data-act="studiosql">⬇ ${S.lang === 'pl' ? 'Wstaw SQL do placu zabaw' : 'Put SQL into the playground'}</button>` : ''}<button class="btn sm ghost" data-act="studioclose" aria-label="${tr('close')}">✕</button></div><div class="studio-body" id="studiobody"></div>`;
+  d.innerHTML = `<div class="studio-bar"><span class="lg">${logoSvg()}</span><b>${S.lang === 'pl' ? 'Projektant E/R' : 'E/R Designer'}</b><span class="muted">(${tr('studioD')})</span><span class="sp"></span>${from === 'sb' ? `<button class="btn sm pri" data-act="studiosql">⬇ ${S.lang === 'pl' ? 'Wstaw SQL do placu zabaw' : 'Put SQL into the playground'}</button>` : ''}<button class="btn sm ghost" data-act="studioclose" aria-label="${tr('close')}">✕</button></div><div class="studio-body" id="studiobody"></div>`;
   document.body.appendChild(d); S.studioRuns = (S.studioRuns || 0) + 1; checkBadges(); save();
   if (window.ER) ER.mount(document.getElementById('studiobody'), { spec, lang: S.lang, dark: S.mode === 'dark' });
 }

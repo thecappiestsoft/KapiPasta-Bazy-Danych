@@ -344,3 +344,40 @@ DICT_ADD({ projekt: 'project' });
 DBDEF('projekt', `
 CREATE DATABASE projekt;
 `);
+
+// Stary, nieznormalizowany rejestr biblioteki – do działów o normalizacji.
+DICT_ADD({ archiwum: 'archive', karty: 'cards', telefony: 'phones', tytuly: 'titles', rejestr: 'register', kod_pocztowy: 'postcode', data_wyp: 'loan_date', autor: 'author' });
+DBDEF('archiwum', `
+CREATE DATABASE archiwum;
+USE archiwum;
+CREATE TABLE karty (
+  nr INT UNSIGNED NOT NULL PRIMARY KEY,
+  czytelnik VARCHAR(60) NOT NULL,
+  telefony VARCHAR(60),
+  tytuly VARCHAR(120)
+);
+INSERT INTO karty VALUES
+(1, 'Anna Lis', '601 111 222, 12 411 22 33', 'Lalka; Quo vadis'),
+(2, 'Jan Mróz', '602 333 444', 'Pan Tadeusz'),
+(3, 'Ewa Sowa', NULL, 'Lalka; Solaris; Ferdydurke'),
+(4, 'Piotr Kos', '603 555 666, 604 777 888', NULL);
+CREATE TABLE rejestr (
+  czytelnik_id INT UNSIGNED NOT NULL,
+  ksiazka_id INT UNSIGNED NOT NULL,
+  data_wyp DATE NOT NULL,
+  nazwisko VARCHAR(40) NOT NULL,
+  kod_pocztowy CHAR(6) NOT NULL,
+  miasto VARCHAR(30) NOT NULL,
+  tytul VARCHAR(60) NOT NULL,
+  autor VARCHAR(40) NOT NULL,
+  PRIMARY KEY (czytelnik_id, ksiazka_id)
+);
+INSERT INTO rejestr VALUES
+(1, 10, '2026-05-04', 'Lis', '30-001', 'Kraków', 'Lalka', 'Bolesław Prus'),
+(1, 11, '2026-05-04', 'Lis', '30-001', 'Kraków', 'Quo vadis', 'Henryk Sienkiewicz'),
+(2, 12, '2026-05-10', 'Mróz', '32-020', 'Wieliczka', 'Pan Tadeusz', 'Adam Mickiewicz'),
+(3, 10, '2026-05-12', 'Sowa', '30-001', 'Kraków', 'Lalka', 'Bolesław Prus'),
+(3, 13, '2026-05-12', 'Sowa', '30-001', 'Kraków', 'Solaris', 'Stanisław Lem'),
+(3, 14, '2026-05-20', 'Sowa', '30-001', 'Kraków', 'Ferdydurke', 'Witold Gombrowicz'),
+(4, 13, '2026-06-01', 'Kos', '32-050', 'Skawina', 'Solaris', 'Stanisław Lem');
+`);

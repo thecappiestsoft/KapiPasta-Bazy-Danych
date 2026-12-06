@@ -107,14 +107,23 @@ function createTable(sess, s) {
     if (cd.check) applyCons(sess, d, t, { k: 'check', e: cd.check, name: cd.name, col: cd.name });
   }
   for (const c of s.cons) if (c.k !== 'fk') applyCons(sess, d, t, c);
+  let ctas = null;
+  if (s.asSelect) { // CREATE TABLE … AS SELECT: kolumny wyniku (typy kolumn źródłowych, bez kluczy i AUTO_INCREMENT)
+    ctas = K.runSelect(sess, s.asSelect, null);
+    const srcT = []; (function walk(o) { if (!o || typeof o !== 'object') return; if (o.k === 'table' && o.name) { const sd = sess.srv.dbs[lc(o.db || sess.db || '')]; const st = sd && sd.tables[lc(o.name)]; if (st) srcT.push(st); } for (const v of Object.values(o)) walk(v); })(s.asSelect);
+    ctas.cols.forEach((rc, i) => {
+      if (K.ci(t, rc.name) >= 0) return;
+      let sc = null; for (const st of srcT) { const j = K.ci(st, rc.name); if (j >= 0) { sc = st.cols[j]; break; } }
+      t.cols.push(sc ? { name: rc.name, type: sc.type, notNull: sc.notNull, def: sc.ai ? (sc.notNull ? 0 : undefined) : sc.def, defExpr: sc.defExpr } : { name: rc.name, type: guessType(ctas.rows.map(x => x[i])) });
+    });
+  }
   validateTable(sess, d, t);
   d.tables[t.name] = t; // klucz obcy może wskazywać na tę samą tabelę
   try {
     for (const c of s.cons) if (c.k === 'fk') { if (t.engine !== 'InnoDB') continue; applyCons(sess, d, t, c); }
     for (const cd of s.cols) if (cd.ref && t.engine === 'InnoDB') { /* REFERENCES przy kolumnie: InnoDB je ignoruje */ }
     if (s.asSelect) {
-      const r = K.runSelect(sess, s.asSelect, null);
-      r.cols.forEach((rc, i) => { if (K.ci(t, rc.name) < 0) t.cols.push({ name: rc.name, type: guessType(r.rows.map(x => x[i])) }); });
+      const r = ctas;
       for (const row of r.rows) { const vals = t.cols.map(c => { const j = r.cols.findIndex(rc => lc(rc.name) === lc(c.name)); return j >= 0 ? row[j] : undefined; }); t.rows.push(t.cols.map((c, i) => (vals[i] === undefined ? K.defaultFor(sess, d, t, c) : K.coerce(sess, d, t, c, vals[i], 1)))); }
       if (r.rows.length) return ok(r.rows.length, { info: `Records: ${r.rows.length}  Duplicates: 0  Warnings: 0` });
     }

@@ -214,6 +214,27 @@ const TICO2 = t => ({ quiz: t.kind === 'out' ? '🔮' : '❓', fill: '✍️', b
 function typeChip(t) { const k = t.t === 'quiz' ? (t.kind === 'out' ? 't_out' + (t.lang && t.lang !== 'sql' ? t.lang : '') : 't_quiz') : t.t === 'code' ? 't_code' + (t.lang && t.lang !== 'sql' ? t.lang : '') : 't_' + t.t; return `<span class="chip acc">${TICO2(t)} ${tr(k)}</span>`; }
 const dbChip = db => (db && db.length ? `<span class="chip">🗄️ ${esc(db.join(', '))}</span>` : '');
 function curSrc(t) { const d = S.drafts[t.id]; return typeof d === 'string' ? d : (t.start || ''); }
+
+/* ---------- podgląd bazy w zadaniu: tabele, dane i struktura (stan początkowy) ---------- */
+const DBB = { srv: {} };
+function dbbServer(names) { const k = S.lang + '|' + names.join(','); if (!DBB.srv[k]) DBB.srv[k] = KCHK.freshServer(dbsLang(), names); return DBB.srv[k]; }
+function dbBrowse(id, names, code) {
+  names = (names || []).filter(Boolean); if (!names.length) return '';
+  const pl = S.lang === 'pl'; V.dbb = V.dbb || {}; const st = V.dbb[id] || (V.dbb[id] = { open: !!DBB.pref, db: names[0], tbl: null, mode: 'data' });
+  let h = `<div class="dbb"><button class="btn sm ghost" data-act="dbbopen">${st.open ? '▾' : '▸'} 🗄️ ${pl ? 'Podgląd bazy' : 'Browse database'}: <b>${esc(names.join(', '))}</b></button>`;
+  if (!st.open) return h + '</div>';
+  let srv; try { srv = dbbServer(names); } catch (e) { return h + '</div>'; }
+  const d = srv.db(st.db) || srv.db(names[0]); if (!d) return h + '</div>';
+  const tabs = Object.keys(d.tables).sort((a, b) => a.localeCompare(b));
+  if (!st.tbl || !d.tables[st.tbl]) { const m = String(code || '').match(/\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+`?([\w$\u0080-\uffff]+)/i); const hit = m && tabs.find(n => n.toLowerCase() === m[1].toLowerCase()); const plain = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l'); const pc = plain(code || ''); st.tbl = hit || tabs.find(n => new RegExp('\\b' + n + '\\b', 'i').test(code || '')) || tabs.find(n => n.length > 4 && new RegExp('\\b' + plain(n).slice(0, 5)).test(pc)) || tabs[0] || null; }
+  h += `<div class="dbb-box"><div class="dbb-bar">${names.length > 1 ? names.map(n => `<button class="dbb-db ${n === d.name ? 'on' : ''}" data-act="dbbdb" data-a="${esc(n)}">🛢️ ${esc(n)}</button>`).join('') + '<span class="dbb-sep"></span>' : ''}${tabs.map(n => `<button class="dbb-t ${n === st.tbl ? 'on' : ''}" data-act="dbbtbl" data-a="${esc(n)}">▦ ${esc(n)} <span class="muted">${d.tables[n].rows.length}</span></button>`).join('') || `<span class="muted">${pl ? 'Baza nie ma jeszcze tabel.' : 'The database has no tables yet.'}</span>`}</div>`;
+  if (st.tbl) {
+    h += `<div class="dbb-modes"><button class="${st.mode === 'data' ? 'on' : ''}" data-act="dbbmode" data-a="data">▤ ${pl ? 'Przeglądaj' : 'Browse'}</button><button class="${st.mode === 'struct' ? 'on' : ''}" data-act="dbbmode" data-a="struct">🏗️ ${pl ? 'Struktura' : 'Structure'}</button><span class="muted dbb-note">${pl ? 'stan bazy przed wykonaniem kodu z zadania' : 'database state before the task\'s code runs'}</span></div>`;
+    const sess = srv.session({ db: d.name }); const r = sess.script((st.mode === 'struct' ? 'DESCRIBE ' : 'SELECT * FROM ') + '`' + st.tbl + '`;')[0];
+    h += r && r.res && r.res.cols ? (r.res.rows.length ? gridHtml(r.res) : `<div class="pma-msg ok">✔ ${tr('pmaEmpty', { s: secsStr() })}</div>`) : '';
+  }
+  return h + '</div></div>';
+}
 function taskView(t, ts) {
   const A = V.ans[t.id] || (V.ans[t.id] = {});
   const done = S.done[t.id] && S.done[t.id].ok;
@@ -221,6 +242,7 @@ function taskView(t, ts) {
   let h = `<div class="task"><div class="qh">${typeChip(t)}<span class="chip">${tr('q', { i: V.ti + 1, n: ts.length })}</span><span class="chip">${'●'.repeat(t.l)}${'○'.repeat(3 - t.l)}</span>${dbChip(ck.db || t.db)}${done ? `<span class="chip" style="color:var(--ok)">✔</span>${taskSec(t.id) ? `<span class="chip" title="${esc(tr('timeSpent'))}">⏱ ${fmtDur(taskSec(t.id))}</span>` : ''}` : `<span class="chip ttimer" id="ttimer" data-id="${t.id}" title="${esc(tr('timeLive'))}">⏱ ${fmtDur(liveSec(t.id))}</span>`}</div>`;
   h += `<div class="qtext">${snips(t.q, 'q' + t.id)}</div>`;
   if (t.er) h += erBlock(JSON.stringify(t.er), '', t.notation);
+  h += dbBrowse(t.id, ck.db || t.db, (t.code || '') + '\n' + (t.q || '') + '\n' + (t.start || ''));
   if (t.svg) h += `<div class="er-box">${t.svg}</div>`;
   const lock = A.right;
   if (t.t === 'quiz') {
@@ -371,7 +393,7 @@ function closeStudio() { const d = document.getElementById('studio'); if (d) d.r
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, a = el.dataset.a;
-  const own = ['runex', 'runcur', 'tryex', 'runsnip', 'trysnip', 'runout', 'runfill', 'runbug', 'runcode', 'checkcode', 'checkfill', 'sbrun', 'sbnew', 'sblang', 'dbreset', 'dbview', 'studio', 'studioclose', 'studiosql', 'eropen', 'resetcode', 'revealfill'];
+  const own = ['runex', 'runcur', 'tryex', 'runsnip', 'trysnip', 'runout', 'runfill', 'runbug', 'runcode', 'checkcode', 'checkfill', 'sbrun', 'sbnew', 'sblang', 'dbreset', 'dbview', 'studio', 'studioclose', 'studiosql', 'eropen', 'resetcode', 'revealfill', 'dbbopen', 'dbbdb', 'dbbtbl', 'dbbmode'];
   if (!own.includes(act)) return;
   e.stopImmediatePropagation();
   const C = course(); const L = V.view === 'lesson' && C[V.ci] ? C[V.ci].lessons[V.li] : null;
@@ -396,6 +418,7 @@ document.addEventListener('click', async e => {
     case 'dbreset': SBX.srv = null; SBX.con = null; SBX.run = null; toast('♻️ ' + tr('dbReset')); renderMain(); return;
     case 'dbview': S.dbview = a === 'cli' ? 'cli' : 'pma'; if (S.dbview === 'cli') S.cliOn = (S.cliOn || 0) + 1; checkBadges(); save(); render(); return;
     case 'studio': openStudio(null, a); return;
+    case 'dbbopen': case 'dbbdb': case 'dbbtbl': case 'dbbmode': { const t = curTask(); if (!t) return; const st = (V.dbb || {})[t.id]; if (!st) return; if (act === 'dbbopen') { st.open = !st.open; DBB.pref = st.open; } else if (act === 'dbbdb') { st.db = a; st.tbl = null; } else if (act === 'dbbtbl') st.tbl = a; else st.mode = a; renderMain(); return; }
     case 'eropen': openStudio(V.erSpecs && V.erSpecs[+a], 'er'); return;
     case 'studioclose': closeStudio(); return;
     case 'studiosql': { const sql = window.ER && ER.current ? ER.current.sql() : ''; closeStudio(); SBX.lang = 'sql'; SBX.code.sql = sql; SBX.run = null; go('sandbox'); return; }

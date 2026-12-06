@@ -69,3 +69,17 @@
 .studio-body{flex:1;min-height:0}
 .studio-ov .studio-body .er-app{height:100%}
 .clogo.l-sql{background:linear-gradient(135deg,#00758f,#f29111);color:#fff;font-size:13px;font-weight:800}
+/* podgląd bazy w zadaniu */
+.dbb{margin:8px 0 4px}
+.dbb-box{border:1px solid var(--line,#ccd);border-radius:8px;padding:8px 10px 2px;margin-top:6px;background:var(--panel,#f7f9fb)}
+.dark .dbb-box{background:#161b22;border-color:#333}
+.dbb-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px}
+.dbb-bar button,.dbb-modes button{font:inherit;font-size:12.5px;border:1px solid #bbb;background:#fff;color:#235a81;border-radius:5px;padding:2px 9px;cursor:pointer}
+.dark .dbb-bar button,.dark .dbb-modes button{background:#22272e;color:#9cc8ee;border-color:#444}
+.dbb-bar button.on,.dbb-modes button.on{background:#235a81;color:#fff;border-color:#235a81}
+.dbb-bar button .muted{font-size:11px;margin-left:2px}
+.dbb-bar button.on .muted{color:#cfe3f3}
+.dbb-sep{width:1px;height:18px;background:#bbb;margin:0 4px}
+.dbb-modes{display:flex;gap:4px;align-items:center;margin-bottom:4px;flex-wrap:wrap}
+.dbb-note{font-size:11.5px;margin-left:auto}
+.dbb .pma-grid{max-height:260px}

@@ -84,7 +84,7 @@ function runPhp(code, o) {
 function runCli(code, o) {
   const srv = freshServer(o.dbs, o.db || []);
   const files = Object.assign({}, o.files || {});
-  const con = new K.Console({ srv, files, cwd: 'C:\\xampp\\mysql\\bin' });
+  const con = new K.Console({ srv, files, cwd: K.isMy() ? undefined : 'C:\\xampp\\mysql\\bin' });
   if (o.inMysql) { con.input('mysql -u root' + (o.use ? ' ' + o.use : '')); }
   const lines = String(code).split('\n'); let out = '';
   for (const l of lines) { if (/^\s*(--|#|rem\b|::)/i.test(l) && con.mode === 'shell') continue; const p = con.prompt(); const r = con.input(l); out += (con.pending ? '' : '') + p + l + '\n' + (r ? r + '\n' : ''); }

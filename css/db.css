@@ -69,6 +69,7 @@
 .studio-body{flex:1;min-height:0}
 .studio-ov .studio-body .er-app{height:100%}
 .clogo.l-sql{background:linear-gradient(135deg,#00758f,#f29111);color:#fff;font-size:13px;font-weight:800}
+.clogo.l-mysql{background:linear-gradient(135deg,#00546b,#00758f 55%,#e48e00);color:#fff;font-size:14px;font-weight:800}
 /* podgląd bazy w zadaniu */
 .dbb{margin:8px 0 4px}
 .dbb-box{border:1px solid var(--line,#ccd);border-radius:8px;padding:8px 10px 2px;margin-top:6px;background:var(--panel,#f7f9fb)}

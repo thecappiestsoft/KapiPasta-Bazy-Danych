@@ -2,11 +2,11 @@
 CH({
   id: 'konsola', icon: { neutral: '⌨️', bibliotekarz: '🗝️', recepcjonista: '🔑', skryba: '🕯️' },
   name: { neutral: T('Konsola i kopie baz', 'Console and backups'), bibliotekarz: T('Klucze do biblioteki', 'Keys to the library'), recepcjonista: T('Otwarcie recepcji', 'Opening the front desk'), skryba: T('Wejście do skryptorium', 'Entering the scriptorium') },
-  topic: T('XAMPP, phpMyAdmin, klient mysql, SOURCE, mysqldump – przywracanie i kopia bazy', 'XAMPP, phpMyAdmin, the mysql client, SOURCE, mysqldump – restore and backup'),
+  topic: T(MY('XAMPP', 'MySQL 8.0') + ', phpMyAdmin, klient mysql, SOURCE, mysqldump – przywracanie i kopia bazy', MY('XAMPP', 'MySQL 8.0') + ', phpMyAdmin, the mysql client, SOURCE, mysqldump – restore and backup'),
   ek: ['4.1', '4.2', '4.7'],
   lessons: [
-    LES('xampp', T('Serwer bazy danych: XAMPP i phpMyAdmin', 'The database server: XAMPP and phpMyAdmin'), {
-      theory: T(`
+    LES('xampp', MY(T('Serwer bazy danych: XAMPP i phpMyAdmin', 'The database server: XAMPP and phpMyAdmin'), T('Serwer bazy danych: MySQL i phpMyAdmin', 'The database server: MySQL and phpMyAdmin')), {
+      theory: MY(T(`
 <p>Bazą danych zarządza <b>serwer bazy danych</b> (SZBD – system zarządzania bazą danych). W szkole i na egzaminie INF.03 używamy pakietu <b>XAMPP</b>, który zawiera:</p>
 ${TABLE(['Składnik', 'Do czego służy'], [['<b>MariaDB</b> (zgodny z MySQL)', 'serwer bazy danych – przechowuje bazy i wykonuje zapytania SQL, port <code>3306</code>'], ['<b>Apache</b>', 'serwer WWW – wyświetla strony, wykonuje skrypty PHP, port <code>80</code>'], ['<b>phpMyAdmin</b>', 'strona do zarządzania bazą przez przeglądarkę: <code>http://localhost/phpmyadmin</code>'], ['<b>klient mysql</b>', 'program konsolowy: <code>C:\\xampp\\mysql\\bin\\mysql.exe</code>']])}
 <ol><li>W <b>XAMPP Control Panel</b> uruchamiasz moduły <b>Apache</b> i <b>MySQL</b> (przycisk <i>Start</i>).</li>
@@ -22,7 +22,25 @@ ${TABLE(['Component', 'What it is for'], [['<b>MariaDB</b> (MySQL compatible)', 
 <li>You type queries in the <b>SQL</b> tab and click <b>Go</b> – just like in this app.</li></ol>
 ${KEY('The default XAMPP user is <code>root</code> without a password. On a real server root always has a password!')}
 ${TIP('A database server can also run in the cloud (Google Cloud SQL, Amazon RDS, Azure Database for MySQL) – you then connect to its address instead of <code>localhost</code>.')}
-${EXAM('In the INF.03 exam you create the database in phpMyAdmin and import the <code>.sql</code> file from the exam (the <i>Import</i> tab). A screenshot confirms the import.')}`),
+${EXAM('In the INF.03 exam you create the database in phpMyAdmin and import the <code>.sql</code> file from the exam (the <i>Import</i> tab). A screenshot confirms the import.')}`), T(`
+<p>Bazą danych zarządza <b>serwer bazy danych</b> (SZBD – system zarządzania bazą danych). W tym kursie pracujesz z serwerem <b>MySQL 8.0</b> (MySQL Community Server). W szkole instaluje się go zwykle w pakiecie (np. <b>WampServer</b> albo <b>Laragon</b>) lub osobno programem <b>MySQL Installer</b>:</p>
+${TABLE(['Składnik', 'Do czego służy'], [['<b>MySQL Server 8.0</b>', 'serwer bazy danych – przechowuje bazy i wykonuje zapytania SQL, port <code>3306</code>'], ['<b>Apache</b>', 'serwer WWW – wyświetla strony, wykonuje skrypty PHP, port <code>80</code>'], ['<b>phpMyAdmin</b>', 'strona do zarządzania bazą przez przeglądarkę: <code>http://localhost/phpmyadmin</code>'], ['<b>klient mysql</b>', 'program konsolowy: <code>C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe</code>'], ['<b>MySQL Workbench</b>', 'graficzny program do projektowania i zarządzania bazą (opcjonalny)']])}
+<ol><li>Uruchamiasz serwer: w pakiecie przyciskiem <i>Start</i>, a po instalacji MySQL Installerem działa on jako usługa Windows <code>MySQL80</code>.</li>
+<li>W przeglądarce otwierasz <code>localhost/phpmyadmin</code> – po lewej widzisz listę baz, u góry zakładki: <i>Struktura, SQL, Szukaj, Wstaw, Eksport, Import, Operacje, Uprawnienia</i>.</li>
+<li>Zapytania wpisujesz w zakładce <b>SQL</b> i klikasz <b>Wykonaj</b> – dokładnie jak w tej aplikacji.</li></ol>
+${KEY('W pakietach szkolnych użytkownik <code>root</code> zwykle nie ma hasła. MySQL Installer każe ustawić hasło roota już podczas instalacji – i tak powinno być na każdym prawdziwym serwerze.')}
+${WARN('Na egzaminie INF.03 zwykle używa się pakietu XAMPP z serwerem <b>MariaDB</b> – składnia SQL jest prawie taka sama. Najważniejsze różnice MySQL 8 poznasz w tym kursie: tryb <code>ONLY_FULL_GROUP_BY</code> przy grupowaniu, brak <code>GRANT … IDENTIFIED BY</code> i funkcji <code>PASSWORD()</code>, brak automatycznego sortowania wyników <code>GROUP BY</code>.')}
+${TIP('Serwer bazy można też postawić w chmurze (Google Cloud SQL, Amazon RDS, Azure Database for MySQL) – łączysz się wtedy z adresem serwera zamiast <code>localhost</code>.')}
+${EXAM('Na egzaminie INF.03 bazę tworzysz w phpMyAdmin i importujesz do niej plik <code>.sql</code> z arkusza (zakładka <i>Import</i>). Zrzut ekranu potwierdza wykonanie importu.')}`,
+      `<p>A <b>database server</b> (DBMS – database management system) manages the databases. In this course you work with <b>MySQL 8.0</b> (MySQL Community Server). At school it is usually installed in a bundle (e.g. <b>WampServer</b> or <b>Laragon</b>) or on its own with <b>MySQL Installer</b>:</p>
+${TABLE(['Component', 'What it is for'], [['<b>MySQL Server 8.0</b>', 'the database server – stores databases and runs SQL, port <code>3306</code>'], ['<b>Apache</b>', 'the web server – serves pages, runs PHP scripts, port <code>80</code>'], ['<b>phpMyAdmin</b>', 'a web page to manage databases: <code>http://localhost/phpmyadmin</code>'], ['<b>mysql client</b>', 'a console program: <code>C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe</code>'], ['<b>MySQL Workbench</b>', 'a graphical tool to design and manage databases (optional)']])}
+<ol><li>Start the server: in a bundle with the <i>Start</i> button; after MySQL Installer it runs as the Windows service <code>MySQL80</code>.</li>
+<li>In the browser you open <code>localhost/phpmyadmin</code> – databases are on the left, tabs at the top: <i>Structure, SQL, Search, Insert, Export, Import, Operations, Privileges</i>.</li>
+<li>You type queries in the <b>SQL</b> tab and click <b>Go</b> – just like in this app.</li></ol>
+${KEY('In school bundles <code>root</code> usually has no password. MySQL Installer makes you set a root password during setup – as it should be on every real server.')}
+${WARN('The INF.03 exam usually uses XAMPP with <b>MariaDB</b> – the SQL is almost the same. The main MySQL 8 differences are covered in this course: <code>ONLY_FULL_GROUP_BY</code> when grouping, no <code>GRANT … IDENTIFIED BY</code> and no <code>PASSWORD()</code>, no automatic sorting of <code>GROUP BY</code> results.')}
+${TIP('A database server can also run in the cloud (Google Cloud SQL, Amazon RDS, Azure Database for MySQL) – you then connect to its address instead of <code>localhost</code>.')}
+${EXAM('In the INF.03 exam you create the database in phpMyAdmin and import the <code>.sql</code> file from the exam (the <i>Import</i> tab). A screenshot confirms the import.')}`)),
       ex: [EX(T('Jaka wersja serwera?', 'Which server version?'), 'SELECT VERSION(), USER(), NOW();', { db: [] }), EX(T('Lista baz na serwerze', 'Databases on the server'), 'SHOW DATABASES;', { db: ['biblioteka', 'hotel'] })],
       tasks: [
         QZ(1, T('Który składnik XAMPP przechowuje bazy i wykonuje zapytania SQL?', 'Which XAMPP component stores databases and runs SQL?'), ['MariaDB (MySQL)', 'Apache', 'phpMyAdmin', 'FileZilla'], T('MariaDB/MySQL to serwer bazy danych. Apache to serwer WWW, phpMyAdmin – strona do zarządzania bazą.', 'MariaDB/MySQL is the database server. Apache is the web server; phpMyAdmin is a management page.')),
@@ -31,26 +49,26 @@ ${EXAM('In the INF.03 exam you create the database in phpMyAdmin and import the 
         QZ(1, T('Które moduły trzeba uruchomić w XAMPP Control Panel, żeby korzystać z phpMyAdmin?', 'Which modules must be started in the XAMPP Control Panel to use phpMyAdmin?'), ['Apache i MySQL', T('Tylko MySQL', 'Only MySQL'), T('Tylko Apache', 'Only Apache'), 'FileZilla i Mercury'], T('phpMyAdmin to strona WWW (potrzebny Apache), która łączy się z bazą (potrzebny MySQL).', 'phpMyAdmin is a web page (needs Apache) that connects to the database (needs MySQL).')),
         QZ(1, T('Jaki jest domyślny użytkownik bazy w XAMPP?', 'What is the default database user in XAMPP?'), [T('root bez hasła', 'root without a password'), T('admin z hasłem admin', 'admin with password admin'), 'sa', T('użytkownik systemu Windows', 'the Windows user')], T('W XAMPP root nie ma hasła – to wygodne w szkole, ale niebezpieczne na prawdziwym serwerze.', 'In XAMPP root has no password – handy at school, dangerous on a real server.')),
         QZ(2, T('Do czego służy zakładka <b>Import</b> w phpMyAdmin?', 'What is the phpMyAdmin <b>Import</b> tab for?'), [T('Do wczytania pliku .sql (struktura i dane) do bazy', 'To load a .sql file (structure and data) into a database'), T('Do pobrania kopii bazy na dysk', 'To download a backup of the database'), T('Do nadawania uprawnień', 'To grant privileges'), T('Do zmiany hasła root', 'To change the root password')], T('Import wczytuje plik, Eksport zapisuje kopię bazy do pliku.', 'Import loads a file, Export saves a backup to a file.')),
-        OUT(1, T('Co pokaże zapytanie na serwerze kursu?', 'What does the query show on the course server?'), 'SELECT VERSION();', ['8.0.36', '5.7.44-log', '10.4.32'], T('XAMPP zawiera MariaDB – wersja kończy się dopiskiem -MariaDB.', 'XAMPP ships MariaDB – the version ends with -MariaDB.'), { db: [] }),
+        OUT(1, T('Co pokaże zapytanie na serwerze kursu?', 'What does the query show on the course server?'), 'SELECT VERSION();', MY(['8.0.36', '5.7.44-log', '10.4.32'], ['10.4.32-MariaDB', '5.7.44-log', '8.0']), MY(T('XAMPP zawiera MariaDB – wersja kończy się dopiskiem -MariaDB.', 'XAMPP ships MariaDB – the version ends with -MariaDB.'), T('Serwer kursu to MySQL 8.0 – VERSION() zwraca pełny numer wersji bez dopisku (MariaDB dopisałaby -MariaDB).', 'The course server is MySQL 8.0 – VERSION() returns the full version number with no suffix (MariaDB would add -MariaDB).')), { db: [] }),
         QZ(2, T('Gdzie można uruchomić serwer bazy MySQL poza własnym komputerem?', 'Where else can a MySQL server run, apart from your own computer?'), [T('W chmurze, np. Google Cloud SQL, Amazon RDS, Azure', 'In the cloud, e.g. Google Cloud SQL, Amazon RDS, Azure'), T('Tylko na komputerze z Windows', 'Only on a Windows computer'), T('Tylko w phpMyAdmin', 'Only in phpMyAdmin'), T('W przeglądarce internetowej', 'In a web browser')], T('Serwer bazy to zwykła usługa sieciowa – może działać na dowolnym serwerze, także w chmurze.', 'A DB server is a network service – it can run on any server, including the cloud.')),
       ],
     }),
     LES('klient', T('Klient mysql w wierszu poleceń', 'The mysql command-line client'), {
       theory: T(`
-<p>Klient ${C('mysql')} uruchamiasz w <b>XAMPP Shell</b> (przycisk <i>Shell</i> w panelu) albo w folderze <code>C:\\xampp\\mysql\\bin</code>:</p>
+<p>Klient ${C('mysql')} uruchamiasz ${MY('w <b>XAMPP Shell</b> (przycisk <i>Shell</i> w panelu) albo w folderze <code>C:\\xampp\\mysql\\bin</code>', 'w wierszu poleceń w folderze <code>C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin</code> (albo w konsoli pakietu, np. WampServer)')}:</p>
 ${SNIP('mysql -u root -p', { lang: 'cli' })}
-<ul><li>${C('-u root')} – nazwa użytkownika, ${C('-p')} – zapytaj o hasło (w XAMPP wystarczy nacisnąć Enter),</li>
+<ul><li>${C('-u root')} – nazwa użytkownika, ${C('-p')} – zapytaj o hasło (${MY('w XAMPP', 'gdy root nie ma hasła,')} wystarczy nacisnąć Enter),</li>
 <li>${C('-pHASLO')} – hasło od razu (bez spacji!), ${C('-h adres')} – serwer (domyślnie localhost),</li>
-<li>po zalogowaniu znak zachęty ${C('MariaDB [(none)]>')} pokazuje bieżącą bazę.</li></ul>
+<li>po zalogowaniu ${MY('znak zachęty ' + C('MariaDB [(none)]>') + ' pokazuje bieżącą bazę', 'pojawia się znak zachęty ' + C('mysql>') + ' (bieżącą bazę pokaże <code>SELECT DATABASE();</code> albo polecenie <code>status</code>)')}.</li></ul>
 ${TABLE(['Polecenie', 'Działanie'], [['<code>SHOW DATABASES;</code>', 'lista baz na serwerze'], ['<code>USE biblioteka;</code>', 'wybór bieżącej bazy'], ['<code>SHOW TABLES;</code>', 'tabele bieżącej bazy'], ['<code>DESCRIBE ksiazki;</code>', 'struktura tabeli: kolumny, typy, klucze'], ['<code>SELECT DATABASE();</code>', 'nazwa bieżącej bazy'], ['<code>exit</code> / <code>quit</code> / <code>\\q</code>', 'wyjście z klienta']])}
 ${SNIP('USE biblioteka;\nSHOW TABLES;\nDESCRIBE autorzy;', { db: 'biblioteka' })}
 ${KEY('Polecenie SQL kończy się średnikiem. Gdy go zapomnisz, klient pokaże <code>-&gt;</code> i czeka na dalszy ciąg. <code>\\G</code> zamiast średnika wyświetla wynik pionowo.')}
 ${TIP('Przełącznik <b>⌨️ Konsola</b> na pasku u góry pokazuje wyniki zapytań tak, jak w kliencie mysql.')}`,
-      `<p>You start the ${C('mysql')} client in the <b>XAMPP Shell</b> (the <i>Shell</i> button) or in <code>C:\\xampp\\mysql\\bin</code>:</p>
+      `<p>You start the ${C('mysql')} client ${MY('in the <b>XAMPP Shell</b> (the <i>Shell</i> button) or in <code>C:\\xampp\\mysql\\bin</code>', 'in the command prompt in <code>C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin</code> (or in your bundle console, e.g. WampServer)')}:</p>
 ${SNIP('mysql -u root -p', { lang: 'cli' })}
-<ul><li>${C('-u root')} – user name, ${C('-p')} – ask for the password (in XAMPP just press Enter),</li>
+<ul><li>${C('-u root')} – user name, ${C('-p')} – ask for the password (${MY('in XAMPP', 'when root has no password,')} just press Enter),</li>
 <li>${C('-pPASSWORD')} – password right away (no space!), ${C('-h address')} – the server (localhost by default),</li>
-<li>after login the prompt ${C('MariaDB [(none)]>')} shows the current database.</li></ul>
+<li>after login ${MY('the prompt ' + C('MariaDB [(none)]>') + ' shows the current database', 'the prompt ' + C('mysql>') + ' appears (<code>SELECT DATABASE();</code> or <code>status</code> shows the current database)')}.</li></ul>
 ${TABLE(['Command', 'What it does'], [['<code>SHOW DATABASES;</code>', 'list databases on the server'], ['<code>USE library;</code>', 'choose the current database'], ['<code>SHOW TABLES;</code>', 'tables of the current database'], ['<code>DESCRIBE books;</code>', 'table structure: columns, types, keys'], ['<code>SELECT DATABASE();</code>', 'name of the current database'], ['<code>exit</code> / <code>quit</code> / <code>\\q</code>', 'leave the client']])}
 ${SNIP('USE biblioteka;\nSHOW TABLES;\nDESCRIBE autorzy;', { db: 'biblioteka' })}
 ${KEY('An SQL statement ends with a semicolon. If you forget it, the client shows <code>-&gt;</code> and waits for more. <code>\\G</code> instead of a semicolon prints the result vertically.')}

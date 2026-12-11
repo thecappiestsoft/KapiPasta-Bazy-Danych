@@ -5,7 +5,8 @@
 const E = (code, state, msg) => new K.SqlError(code, state, msg);
 const lc = s => String(s).toLowerCase();
 const { ev, cmp, num, str, Dec, keyOf, sortCmp } = K;
-const SYS_DBS = ['information_schema', 'mysql', 'performance_schema', 'phpmyadmin', 'test'];
+const SYS_DBS_MARIA = ['information_schema', 'mysql', 'performance_schema', 'phpmyadmin', 'test'], SYS_DBS_MY = ['information_schema', 'mysql', 'performance_schema', 'sys', 'test'];
+const SYS_DBS = { includes: n => (K.isMy() ? SYS_DBS_MY : SYS_DBS_MARIA).includes(n), filter: f => (K.isMy() ? SYS_DBS_MY : SYS_DBS_MARIA).filter(f) };
 
 /* ---------- serwer ---------- */
 class Server {
@@ -55,7 +56,7 @@ class Session {
   uuid() { const h = () => Math.floor(this.rand() * 65536).toString(16).padStart(4, '0'); return `${h()}${h()}-${h()}-${h()}-${h()}-${h()}${h()}${h()}`; }
   sysvar(n) {
     n = lc(n).replace(/^(session|global)\./, '');
-    const V = { version: K.VERSION, version_comment: 'mariadb.org binary distribution', autocommit: 1, sql_mode: 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION', character_set_server: 'utf8mb4', collation_server: 'utf8mb4_polish_ci', port: 3306, hostname: 'localhost', datadir: 'C:\\xampp\\mysql\\data\\', lc_time_names: this.lcTime, foreign_key_checks: 1, time_zone: 'SYSTEM', default_storage_engine: 'InnoDB', lower_case_table_names: 1, max_connections: 151 };
+    const V = { version: K.VERSION, version_comment: K.isMy() ? 'MySQL Community Server - GPL' : 'mariadb.org binary distribution', autocommit: 1, sql_mode: 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION', character_set_server: 'utf8mb4', collation_server: 'utf8mb4_polish_ci', port: 3306, hostname: 'localhost', datadir: 'C:\\xampp\\mysql\\data\\', lc_time_names: this.lcTime, foreign_key_checks: 1, time_zone: 'SYSTEM', default_storage_engine: 'InnoDB', lower_case_table_names: 1, max_connections: 151 };
     if (n in V) return V[n];
     throw E(1193, 'HY000', `Unknown system variable '${n}'`);
   }
@@ -211,6 +212,42 @@ K.runSub = function (q, ctx, mode) {
   return runSelect(ctx.sess, q, ctx.env, mode);
 };
 
+/* MySQL 8: sql_mode=ONLY_FULL_GROUP_BY */
+function nonAggCols(e, out) {
+  if (!e || typeof e !== 'object') return out;
+  if (e.k === 'col') { out.push(e); return out; }
+  if (e.k === 'fn' && K.AGG && K.AGG.has(e.n)) return out;
+  if (e.k === 'sub' || e.k === 'exists') return out;
+  if (e.k === 'in' && e.sub) return nonAggCols(e.a, out);
+  for (const k of ['a', 'b', 'lo', 'hi', 'n', 'e', 'base', 'els', 'esc']) if (e[k] && typeof e[k] === 'object') nonAggCols(e[k], out);
+  for (const k of ['args', 'l', 'whens']) if (Array.isArray(e[k])) e[k].forEach(x => { if (x && x.w) { nonAggCols(x.w, out); nonAggCols(x.t, out); } else nonAggCols(x, out); });
+  return out;
+}
+const exprKey = e => JSON.stringify(e, (k, v) => (k === 'src' || k === 's' || k === 'e0' || k === 'viaStar' ? undefined : typeof v === 'string' && (k === 'n' || k === 't') ? v.toLowerCase() : v));
+function onlyFullGroupBy(sess, q, cols, frames) {
+  const frameFor = c => (c.t ? frames.find(f => f.alias === lc(c.t)) : frames.find(f => f.lc.includes(lc(c.n)) && !(f.hide && f.hide.has(lc(c.n)))));
+  const gexpr = (q.group || []).map(g => {
+    if (g.k === 'lit' && typeof g.v === 'number' && Number.isInteger(g.v)) return cols[g.v - 1] ? cols[g.v - 1].e : g;
+    if (g.k === 'col' && !g.t && !frameFor(g)) { const al = cols.find(c => c.alias && lc(c.alias) === lc(g.n)); if (al) return al.e; }
+    return g;
+  });
+  const gkeys = new Set(gexpr.map(exprKey));
+  const gcols = new Set(); for (const g of gexpr) if (g.k === 'col') { const f = frameFor(g); if (f) gcols.add(f.alias + '.' + lc(g.n)); }
+  const dbOf = f => { const d = f.db ? sess.dbOf(f.db) : sess.curDb(); return d ? d.name : ''; };
+  cols.forEach((c, i) => {
+    if (q.group && gkeys.has(exprKey(c.e))) return;
+    for (const r of nonAggCols(c.e, [])) {
+      const f = frameFor(r); if (!f) continue;
+      const realName = f.cols[f.lc.indexOf(lc(r.n))] || r.n;
+      const where = `${dbOf(f)}.${f.tname}.${realName}`;
+      if (!q.group) throw E(1140, '42000', `In aggregated query without GROUP BY, expression #${i + 1} of SELECT list contains nonaggregated column '${where}'; this is incompatible with sql_mode=only_full_group_by`);
+      if (gcols.has(f.alias + '.' + lc(r.n))) continue;
+      const pk = f.tdef && f.tdef.pk; if (pk && pk.length && pk.every(x => gcols.has(f.alias + '.' + lc(x)))) continue;
+      throw E(1055, '42000', `Expression #${i + 1} of SELECT list is not in GROUP BY clause and contains nonaggregated column '${where}' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by`);
+    }
+  });
+}
+
 function runSelect(sess, q, outer, mode) {
   if (q.k === 'union') return runUnion(sess, q, outer);
   const base = { sess };
@@ -254,9 +291,10 @@ function runSelect(sess, q, outer, mode) {
         gm.get(k).envs.push(env);
       }
       groups = [...gm.values()];
-      if (!q.order) groups.sort((a, b) => { for (let i = 0; i < a.key.length; i++) { const c = sortCmp(a.key[i], b.key[i]); if (c) return c; } return 0; });
+      if (!q.order && !K.isMy()) groups.sort((a, b) => { for (let i = 0; i < a.key.length; i++) { const c = sortCmp(a.key[i], b.key[i]); if (c) return c; } return 0; });
       if (!rows.length) for (const c of cols) { try { ev(c.e, { sess, env: probeEnv, grp: [], clause: 'field list' }); } catch (e) { if (e instanceof K.SqlError && (e.code === 1054 || e.code === 1052)) throw e; } }
     } else groups = [{ envs: rows }];
+    if (K.isMy()) onlyFullGroupBy(sess, q, cols, src.frames);
     for (const g of groups) {
       const env = g.envs[0] || (q.group ? null : null);
       const ctx = { sess, env: env || (rows.length ? null : null), grp: g.envs, clause: 'field list' };
@@ -412,7 +450,7 @@ function checkChecks(sess, d, t, row) {
   for (const c of t.checks || []) {
     const env = { frames: [frameOf(t.name, d.name, t, row)] };
     const v = K.truthy(ev(c.e, { sess, env, clause: 'check' }));
-    if (v === false) throw E(4025, '23000', `CONSTRAINT \`${c.name}\` failed for \`${d.name}\`.\`${t.name}\``);
+    if (v === false) throw K.isMy() ? E(3819, 'HY000', `Check constraint '${c.name}' is violated.`) : E(4025, '23000', `CONSTRAINT \`${c.name}\` failed for \`${d.name}\`.\`${t.name}\``);
   }
 }
 // tabele, które odwołują się do tabeli t (klucze obce w całym serwerze)
@@ -510,8 +548,8 @@ function execInsert(sess, s) {
           if (changed) { parentChange(sess, d, t, [other.slice()], [nrow]); Object.assign(other, nrow); fkChildOk(sess, d, t, other); affected += 2; }
           return;
         }
-        if (s.ignore) { dups++; warnings++; sess.warn(1062, `Duplicate entry '${keyStr(clash.vals)}' for key '${clash.key}'`); return; }
-        throw E(1062, '23000', `Duplicate entry '${keyStr(clash.vals)}' for key '${clash.key}'`);
+        if (s.ignore) { dups++; warnings++; sess.warn(1062, `Duplicate entry '${keyStr(clash.vals)}' for key '${K.isMy() ? t.name + '.' + clash.key : clash.key}'`); return; }
+        throw E(1062, '23000', `Duplicate entry '${keyStr(clash.vals)}' for key '${K.isMy() ? t.name + '.' + clash.key : clash.key}'`);
       }
       t.rows.push(row); affected++;
     });
@@ -584,7 +622,7 @@ function execUpdate(sess, s) {
     for (const [t, b] of byTable) {
       b.rows.forEach((row, k) => { checkChecks(sess, b.tg.d, t, b.news[k]); fkChildOk(sess, b.tg.d, t, b.news[k]); });
       const after = t.rows.map(r => { const k = b.rows.indexOf(r); return k >= 0 ? b.news[k] : r; });
-      const clash = checkUnique(t, after); if (clash) throw E(1062, '23000', `Duplicate entry '${keyStr(clash.vals)}' for key '${clash.key}'`);
+      const clash = checkUnique(t, after); if (clash) throw E(1062, '23000', `Duplicate entry '${keyStr(clash.vals)}' for key '${K.isMy() ? t.name + '.' + clash.key : clash.key}'`);
       parentChange(sess, b.tg.d, t, b.olds, b.news);
       b.rows.forEach((row, k) => { row.splice(0, row.length, ...b.news[k]); });
       const aiIdx = t.cols.findIndex(c => c.ai); if (aiIdx >= 0) { const mx = Math.max(0, ...t.rows.map(r => num(r[aiIdx]) || 0)); if (mx >= (t.ai || 1)) t.ai = mx + 1; }

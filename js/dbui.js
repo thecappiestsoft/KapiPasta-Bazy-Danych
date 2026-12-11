@@ -49,7 +49,7 @@ function hlPhp(code) {
 function hlCli(code) { return String(code).split('\n').map(l => (/^\s*(rem\b|::|--|#)/i.test(l) ? `<span class="c">${esc(l)}</span>` : l.replace(/^(\s*)(\S+)(.*)$/, (m, a, b, c) => esc(a) + `<span class="k">${esc(b)}</span>` + hlSql(c)))).join('\n'); }
 const _hl0 = hl;
 hl = function (code, lang) { if (lang === 'sql') return hlSql(code); if (lang === 'php') return hlPhp(code); if (lang === 'cli') return hlCli(code); if (lang === 'html') return hlXml(code); return _hl0(code, lang); };
-const LANG_FILE = { sql: 'kwerendy.sql', php: 'index.php', py: 'main.py', cli: 'XAMPP Shell', html: 'index.html' };
+const LANG_FILE = { sql: 'kwerendy.sql', php: 'index.php', py: 'main.py', get cli() { return KSQL.isMy() ? (S.lang === 'pl' ? 'Wiersz poleceń' : 'Command Prompt') : 'XAMPP Shell'; }, html: 'index.html' };
 const langTitle = (lang, db) => (lang === 'sql' && db ? `${db} › SQL` : LANG_FILE[lang] || 'kwerendy.sql');
 const kh = l => ({ sql: ['⇥', ';', ',', '*', '(', ')', "'", '=', '<', '>', 'SELECT', 'FROM', 'WHERE', 'ORDER BY', 'GROUP BY', 'JOIN', 'ON'], php: ['⇥', '$', ';', '(', ')', '{', '}', '[', ']', "'", '"', '.', '=', '->', '=>', '<?php', '?>'], py: ['⇥', ':', '(', ')', '[', ']', '=', '"', "'", '.', ',', '%s'], cli: ['-u', 'root', '-p', '<', '>', ';', 'mysql', 'mysqldump', 'source'] }[l] || []);
 keysBar = function (lang) { const k = kh(lang); return k.length ? `<div class="keys">${k.map(x => `<button data-key="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''; };
@@ -74,7 +74,7 @@ function pmaOne(x) {
   return `<div class="pma-msg ok">✔ ${tr('pmaAff', { n: r.affected || 0, s: secsStr() })}${r.insertId ? ` ${S.lang === 'pl' ? 'Identyfikator wstawionego wiersza' : 'Inserted row id'}: ${r.insertId}` : ''}${r.info ? '<br><span class="muted">' + esc(r.info) + '</span>' : ''}</div>${q}${warn}`;
 }
 function cliOne(x, db) {
-  const p = `MariaDB [${db || '(none)'}]> `;
+  const p = KSQL.isMy() ? 'mysql> ' : `MariaDB [${db || '(none)'}]> `;
   const lines = x.sql.split('\n'); const cmd = lines.map((l, i) => (i ? '    -> ' : p) + l).join('\n') + ';';
   return `<span class="cmd">${esc(cmd)}</span>\n${esc(KSQL.consoleText(x, {}))}\n`;
 }
@@ -94,7 +94,7 @@ function phpHtml(r, o = {}) {
   return `<div class="php-out"><div class="br-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost/kapi/index.php${o.get ? '?' + esc(new URLSearchParams(o.get).toString()) : ''}</span></div>${form}<iframe class="php-frame" sandbox="" srcdoc="${esc(doc)}"></iframe><details><summary>${tr('phpSrc')}</summary>${codeBlock(r.html.replace(/\s+$/, ''), { title: 'view-source', lang: 'html' })}</details></div>`;
 }
 function pyHtml(r) { return `<div class="run"><div class="run-h"><span class="ri">▶</span> Run: <b>main</b></div><pre class="run-out"><span class="cmd">PS C:\\Users\\Kapi\\PycharmProjects\\kapi_db&gt; python main.py</span>\n${esc(r.out || '')}${r.err ? `<span class="err">${esc(r.err)}</span>` : ''}\n<span class="fin">Process finished with exit code ${r.err ? 1 : 0}</span></pre></div>`; }
-function cliRunHtml(r) { return `<div class="cli-out"><div class="cli-h">⌨️ XAMPP Shell</div><pre>${esc(r.out)}</pre></div>`; }
+function cliRunHtml(r) { return `<div class="cli-out"><div class="cli-h">⌨️ ${LANG_FILE.cli}</div><pre>${esc(r.out)}</pre></div>`; }
 
 /* ---------- Python (Pyodide, wczytywany dopiero przy pierwszym użyciu) ---------- */
 const PY = { st: 'none', p: null, py: null };
@@ -270,7 +270,7 @@ function taskView(t, ts) {
   } else if (t.t === 'code') {
     const src = curSrc(t); const lang = t.lang || 'sql';
     if (ck.post || ck.get) h += `<div class="muted" style="font-size:12.5px">📨 ${tr('formData')}: <code>${esc(JSON.stringify(ck.post || ck.get))}</code> (${ck.post ? 'POST' : 'GET'})</div>`;
-    if (lang === 'cli') h += `<div class="muted" style="font-size:12.5px">ℹ️ ${tr('cliHint')}</div>`;
+    if (lang === 'cli') h += `<div class="muted" style="font-size:12.5px">ℹ️ ${KSQL.isMy() ? tr('cliHint').replace(/ ?\([^)]*XAMPP[^)]*\)/, '') : tr('cliHint')}</div>`;
     h += `<div class="code"><div class="code-head">${fileIco(LANG_FILE[lang])} <span>${esc(langTitle(lang, (ck.db || [])[0]))}</span><span class="chip acc">✏️ ${tr('yourFile')}</span><span class="sp"></span><button class="btn sm ghost" data-act="resetcode">${tr('reset')}</button></div>${editorHtml('ed', src, lang === 'sql' ? 5 : 10, lang)}</div>`;
     h += `<div class="row-btns"><button class="btn" data-act="runcode" style="color:var(--ok)" ${A.busy ? 'disabled' : ''}>▶ ${lang === 'php' ? tr('runPhp') : tr('run')}</button><button class="btn pri" data-act="checkcode" ${A.busy ? 'disabled' : ''}>${A.busy ? '⏳ ' + tr('checking') : tr('check')}</button>${t.hint ? `<button class="btn ghost" data-act="hint">${tr('hint')}</button>` : ''}${((S.done[t.id] && S.done[t.id].tries >= 2) || done) ? `<button class="btn ghost" data-act="showsol">${tr('showSol')}</button>` : ''}</div>`;
     if (A.hint) h += `<div class="pybox l">💡 ${t.hint}</div>`;
@@ -346,6 +346,7 @@ function syncEditor() {
 
 /* ---------- plac zabaw: własne zapytania na bazach kursu ---------- */
 const SBX = { lang: 'sql', db: null, code: {}, run: null, srv: null, con: null, conLog: '' };
+window.SBX = SBX;
 function sbDefaults() {
   const db = SBX.db || Object.keys(dbsLang())[0] || 'biblioteka';
   return {
@@ -375,7 +376,7 @@ async function sbRun() {
   SBX.run = { busy: true, lang: SBX.lang }; renderMain();
   if (SBX.lang === 'sql') { const s = srv.session({ db: SBX.db }); SBX.run = { lang: 'sql', results: s.script(code, { force: true }), db0: SBX.db }; }
   else if (SBX.lang === 'php') { const r = KPHP.run(code, { srv }); SBX.run = { lang: 'php', html: r.html, err: r.err }; }
-  else if (SBX.lang === 'cli') { if (!SBX.con) SBX.con = new KSQL.Console({ srv, files: {}, cwd: 'C:\\xampp\\mysql\\bin' }); SBX.con.srv = srv; let out = ''; for (const l of code.split('\n')) { if (!l.trim()) continue; const p = SBX.con.prompt(); const r = SBX.con.input(l); out += p + l + '\n' + (r ? r + '\n' : ''); } SBX.run = { lang: 'cli', out }; }
+  else if (SBX.lang === 'cli') { if (!SBX.con) SBX.con = new KSQL.Console({ srv, files: {}, cwd: KSQL.isMy() ? undefined : 'C:\\xampp\\mysql\\bin' }); SBX.con.srv = srv; let out = ''; for (const l of code.split('\n')) { if (!l.trim()) continue; const p = SBX.con.prompt(); const r = SBX.con.input(l); out += p + l + '\n' + (r ? r + '\n' : ''); } SBX.run = { lang: 'cli', out }; }
   else if (SBX.lang === 'py') { try { SBX.run = Object.assign({ lang: 'py' }, await pyRun(code, srv)); } catch (e) { SBX.run = { lang: 'py', out: '', err: tr('pyFail') }; } }
   renderMain();
 }
@@ -429,4 +430,4 @@ document.addEventListener('click', async e => {
 }, true);
 document.addEventListener('change', e => { if (e.target && e.target.id === 'sbdb') { syncEditor(); SBX.db = e.target.value; CUR_DB = SBX.db; SBX.run = null; renderMain(); } });
 /* status silnika na pasku stanu */
-window.ENG = { sql: { label: `KapiSQL · MariaDB ${KSQL.VERSION.split('-')[0]}`, state: 'ready', onState() { return () => {}; } } };
+window.ENG = { sql: { get label() { return KSQL.isMy() ? `KapiSQL · MySQL ${KSQL.VERSION}` : `KapiSQL · MariaDB ${KSQL.VERSION.split('-')[0]}`; }, state: 'ready', onState() { return () => {}; } } };

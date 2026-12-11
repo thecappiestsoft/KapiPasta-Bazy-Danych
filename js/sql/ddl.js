@@ -4,7 +4,8 @@
 const E = (code, state, msg) => new K.SqlError(code, state, msg);
 const lc = s => String(s).toLowerCase();
 const { ev, str, num, Dec } = K;
-const SYS_DBS = ['information_schema', 'mysql', 'performance_schema', 'phpmyadmin', 'test'];
+const SYS_DBS_MARIA = ['information_schema', 'mysql', 'performance_schema', 'phpmyadmin', 'test'], SYS_DBS_MY = ['information_schema', 'mysql', 'performance_schema', 'sys', 'test'];
+const SYS_DBS = { includes: n => (K.isMy() ? SYS_DBS_MY : SYS_DBS_MARIA).includes(n), filter: f => (K.isMy() ? SYS_DBS_MY : SYS_DBS_MARIA).filter(f) };
 const q = n => '`' + n + '`';
 const ok = (affected = 0, extra) => Object.assign({ ok: true, affected }, extra || {});
 const rows = (names, data) => ({ cols: names.map(n => ({ name: n })), rows: data });
@@ -202,8 +203,8 @@ function alterTable(sess, s) {
         case 'rename': { const nd = op.to.db ? sess.dbOf(op.to.db) : d; const nn = lc(op.to.name); if (nd.tables[nn] && nd.tables[nn] !== t) throw E(1050, '42S01', `Table '${nn}' already exists`); delete d.tables[lc(t.name)]; for (const ch of K.childrenOf(sess, d, t)) ch.f.refTable = nn; t.name = nn; nd.tables[nn] = t; break; }
         case 'addcons': {
           const c = op.c;
-          if (c.k === 'pk') { applyCons(sess, d, t, c); const clash = K.checkUniqueRows(t); if (clash) throw E(1062, '23000', `Duplicate entry '${clash}' for key 'PRIMARY'`); for (const x of t.pk) { const i = K.ci(t, x); t.cols[i].notNull = true; if (t.rows.some(r => r[i] === null)) throw E(1138, '22004', 'Invalid use of NULL value'); } break; }
-          if (c.k === 'unique') { applyCons(sess, d, t, c); const clash = K.checkUniqueRows(t); if (clash) throw E(1062, '23000', `Duplicate entry '${clash}' for key '${t.uniques[t.uniques.length - 1].name}'`); break; }
+          if (c.k === 'pk') { applyCons(sess, d, t, c); const clash = K.checkUniqueRows(t); if (clash) throw E(1062, '23000', `Duplicate entry '${clash}' for key '${K.isMy() ? t.name + '.' : ''}PRIMARY'`); for (const x of t.pk) { const i = K.ci(t, x); t.cols[i].notNull = true; if (t.rows.some(r => r[i] === null)) throw E(1138, '22004', 'Invalid use of NULL value'); } break; }
+          if (c.k === 'unique') { applyCons(sess, d, t, c); const clash = K.checkUniqueRows(t); if (clash) throw E(1062, '23000', `Duplicate entry '${clash}' for key '${K.isMy() ? t.name + '.' : ''}${t.uniques[t.uniques.length - 1].name}'`); break; }
           if (c.k === 'fk') {
             applyCons(sess, d, t, c); const f = t.fks[t.fks.length - 1];
             const p = d.tables[lc(f.refTable)];
@@ -300,7 +301,7 @@ function showGrants(sess, u) {
   const who = `\`${acc.user}\`@\`${acc.host}\``;
   const out = [];
   const g = sortPrivs(acc.glob);
-  out.push(`GRANT ${g.length ? g.join(', ') : 'USAGE'} ON *.* TO ${who}${acc.hash ? ` IDENTIFIED BY PASSWORD '${acc.hash}'` : ''}${acc.grant['*.*'] ? ' WITH GRANT OPTION' : ''}`);
+  out.push(`GRANT ${g.length ? g.join(', ') : 'USAGE'} ON *.* TO ${who}${acc.hash && !K.isMy() ? ` IDENTIFIED BY PASSWORD '${acc.hash}'` : ''}${acc.grant['*.*'] ? ' WITH GRANT OPTION' : ''}`);
   for (const [db, set] of Object.entries(acc.dbp)) { const p = sortPrivs(set); if (!p.length && !acc.grant[db + '.*']) continue; out.push(`GRANT ${p.length ? p.join(', ') : 'USAGE'} ON \`${dbName(sess, db)}\`.* TO ${who}${acc.grant[db + '.*'] ? ' WITH GRANT OPTION' : ''}`); }
   const tkeys = new Set([...Object.keys(acc.tbp), ...Object.keys(acc.colp)]);
   for (const tk of tkeys) {
@@ -322,11 +323,12 @@ const colName = (sess, tk, c) => { const [db, tb] = tk.split('.'); const d = ses
 function defSql(c) {
   if (c.def === undefined) return c.notNull ? '' : ' DEFAULT NULL';
   if (c.def === null) return ' DEFAULT NULL';
-  if (c.defExpr) return ' DEFAULT ' + c.def;
+  if (c.defExpr) return ' DEFAULT ' + CTS(c.def);
   if (K.isNum(c.def) && K.isNumType(c.type)) return ' DEFAULT ' + str(c.def);
   return " DEFAULT '" + str(c.def).replace(/'/g, "''") + "'";
 }
-function colSql(c) { return `  ${q(c.name)} ${K.typeStr(c.type)}${c.notNull ? ' NOT NULL' : ''}${c.ai ? ' AUTO_INCREMENT' : defSql(c)}${c.onUpdate ? ' ON UPDATE current_timestamp()' : ''}${c.comment ? " COMMENT '" + c.comment.replace(/'/g, "''") + "'" : ''}${(c._ck || []).map(x => ' CHECK (' + x + ')').join('')}`; }
+const CTS = x => (K.isMy() ? String(x).replace(/^current_timestamp\(\)$/, 'CURRENT_TIMESTAMP').replace(/^curdate\(\)$/, '(curdate())') : x);
+function colSql(c) { return `  ${q(c.name)} ${K.typeStr(c.type)}${c.notNull ? ' NOT NULL' : ''}${c.ai ? ' AUTO_INCREMENT' : defSql(c)}${c.onUpdate ? ' ON UPDATE ' + CTS('current_timestamp()') : ''}${c.comment ? " COMMENT '" + c.comment.replace(/'/g, "''") + "'" : ''}${(c._ck || []).map(x => ' CHECK (' + x + ')').join('')}`; }
 K.showCreate = function (t, dname) {
   if (t.view) return `CREATE ALGORITHM=UNDEFINED DEFINER=\`root\`@\`localhost\` SQL SECURITY DEFINER VIEW \`${t.name}\` AS ${t.viewSql}`;
   const L = t.cols.map(c => colSql(Object.assign({}, c, { _ck: (t.checks || []).filter(x => x.col && lc(x.col) === lc(c.name)).map(x => x.src) })));
@@ -352,7 +354,7 @@ function describe(sess, s) {
   if (!K.hasPriv(sess, 'SELECT', d.name, t.name) && !K.canSeeDb(sess, d.name)) throw E(1142, '42000', `SELECT command denied to user '${sess.user.user}'@'${sess.user.host}' for table '${t.name}'`);
   if (t.view) { const r = K.runSelect(sess, t.view, null); return rows(['Field', 'Type', 'Null', 'Key', 'Default', 'Extra'], r.cols.map((c, i) => [c.name, guessTypeStr(r.rows.map(x => x[i])), 'YES', '', null, ''])); }
   let cols = t.cols; if (s.col) cols = cols.filter(c => K.like(c.name, s.col));
-  return rows(['Field', 'Type', 'Null', 'Key', 'Default', 'Extra'], cols.map(c => [c.name, K.typeStr(c.type), c.notNull ? 'NO' : 'YES', keyOfCol(t, c), c.def === undefined || c.def === null ? (c.def === null || !c.notNull ? 'NULL' : null) : (c.defExpr ? c.def : str(c.def)), c.ai ? 'auto_increment' : c.onUpdate ? 'on update current_timestamp()' : '']));
+  return rows(['Field', 'Type', 'Null', 'Key', 'Default', 'Extra'], cols.map(c => [c.name, K.typeStr(c.type), c.notNull ? 'NO' : 'YES', keyOfCol(t, c), c.def === undefined || c.def === null ? (c.def === null || !c.notNull ? 'NULL' : null) : (c.defExpr ? CTS(c.def) : str(c.def)), c.ai ? 'auto_increment' : K.isMy() ? (c.defExpr ? 'DEFAULT_GENERATED' : '') + (c.onUpdate ? (c.defExpr ? ' ' : '') + 'on update CURRENT_TIMESTAMP' : '') : c.onUpdate ? 'on update current_timestamp()' : '']));
 }
 const guessTypeStr = vals => K.typeStr(guessType(vals));
 
@@ -361,7 +363,7 @@ function sqlVal(v, c) { if (v === null || v === undefined) return 'NULL'; if (K.
 K.sqlVal = sqlVal;
 K.dump = function (srv, dbname, o = {}) {
   const d = srv.db(dbname); if (!d) throw E(1049, '42000', `Unknown database '${dbname}'`);
-  const L = [`-- KapiSQL dump (zgodny z mysqldump)`, `--`, `-- Host: localhost    Database: ${d.name}`, `-- ------------------------------------------------------`, `-- Server version\t${K.VERSION}`, ''];
+  const L = [(K.isMy() ? `-- MySQL dump 10.13  Distrib ${K.VERSION}, for Win64 (x86_64)` : `-- MariaDB dump 10.19  Distrib ${K.VERSION}, for Win64 (AMD64)`), `--`, `-- Host: localhost    Database: ${d.name}`, `-- ------------------------------------------------------`, `-- Server version\t${K.VERSION}`, ''];
   if (o.db) L.push(`CREATE DATABASE IF NOT EXISTS ${q(d.name)} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_polish_ci;`, `USE ${q(d.name)};`, '');
   // kolejność: najpierw tabele bez kluczy obcych
   const order = []; const seen = new Set();

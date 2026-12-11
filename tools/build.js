@@ -19,11 +19,15 @@ const ARGS = process.argv.slice(2);
 const opt = k => { const a = ARGS.find(x => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.split('=')[1] : true) : null; };
 const ONLY = opt('only'), FAST = !!opt('fast'), CHECKONLY = !!opt('check');
 const LGS = FAST ? ['pl'] : ['pl', 'en'];
-const CID = 'sql';
+const DIAL = opt('dialect') === 'mysql' ? 'mysql' : 'mariadb';
+K.setDialect(DIAL);
+const CID = DIAL === 'mysql' ? 'mysql' : 'sql';
+/* kurs MySQL: te same treści, inne nazwy serwera (MY(a, b) w treści wybiera wariant) */
+const MYSQL_TX = [[/MariaDB \[[^\]]*\]>/g, 'mysql>'], [/MariaDB 10\.5\+, MySQL 8/g, '\u0001'], [/MySQL ?\/ ?MariaDB|MariaDB ?\/ ?MySQL|MariaDB \(MySQL\)/g, 'MySQL'], [/MariaDB 10\.4/g, 'MySQL 8.0'], [/MariaDB/g, 'MySQL'], [/\u0001/g, 'MariaDB 10.5+, MySQL 8']];
 const problems = []; const P = (w, m) => problems.push(`${w}: ${m}`);
 
 /* ---------- wczytanie treści ---------- */
-const ctx = vm.createContext({ console });
+const ctx = vm.createContext({ console, DIAL, MY: (a, b) => (DIAL === 'mysql' ? b : a) });
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'content', '_common.js'), 'utf8'), ctx, { filename: '_common.js' });
 const files = fs.readdirSync(path.join(ROOT, 'content')).filter(f => /^\d+.*\.js$/.test(f)).sort();
 for (const f of fs.readdirSync(path.join(ROOT, 'content')).filter(f => /^_db.*\.js$/.test(f)).sort()) vm.runInContext(fs.readFileSync(path.join(ROOT, 'content', f), 'utf8'), ctx, { filename: f });
@@ -40,6 +44,7 @@ let DRE = null;
 function tx(s, lg) {
   if (s == null) return s;
   s = String(s).replace(/«([^«»|]*)\|([^«»]*)»/g, (m, a, b) => (lg === 'en' ? b : a));
+  if (DIAL === 'mysql') for (const [re, to] of MYSQL_TX) s = s.replace(re, to);
   if (lg === 'en' && Object.keys(DICT).length) {
     if (!DRE) DRE = new RegExp('(?<![\\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ])(' + Object.keys(DICT).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ])', 'g');
     s = s.replace(DRE, m => DICT[m]);
@@ -256,6 +261,7 @@ let ntask = 0, nex = 0;
   if (problems.length) { console.log('\nPROBLEMY (' + problems.length + '):'); problems.slice(0, 150).forEach(p => console.log(' - ' + p)); if (!opt('force')) process.exit(1); }
   if (CHECKONLY || ONLY || FAST) { console.log('OK (nothing written)'); process.exit(0); }
   fs.mkdirSync(path.join(ROOT, 'js', 'data'), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, 'js', 'data', 'course.js'), '/* Wygenerowane przez tools/build.js – nie edytuj ręcznie */\nwindow.COURSE = ' + JSON.stringify({ [CID]: OUTD }) + ';\nwindow.COURSE_DBS = ' + JSON.stringify(DBOUT) + ';\n');
-  console.log('written js/data/course.js ' + Math.round(fs.statSync(path.join(ROOT, 'js', 'data', 'course.js')).size / 1024) + ' KB');
+  const OUTF = DIAL === 'mysql' ? 'course-mysql.js' : 'course.js';
+  fs.writeFileSync(path.join(ROOT, 'js', 'data', OUTF), '/* Wygenerowane przez tools/build.js – nie edytuj ręcznie */\n' + (DIAL === 'mysql' ? 'window.COURSE = Object.assign(window.COURSE || {}, ' + JSON.stringify({ [CID]: OUTD }) + ');\n' : 'window.COURSE = Object.assign(window.COURSE || {}, ' + JSON.stringify({ [CID]: OUTD }) + ');\nwindow.COURSE_DBS = ' + JSON.stringify(DBOUT) + ';\n'));
+  console.log('written js/data/' + OUTF + ' ' + Math.round(fs.statSync(path.join(ROOT, 'js', 'data', OUTF)).size / 1024) + ' KB');
 })().catch(e => { console.error(e); process.exit(2); });

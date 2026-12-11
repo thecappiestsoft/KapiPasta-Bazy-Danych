@@ -8,7 +8,7 @@ class SqlError extends Error {
   toString() { return `ERROR ${this.code} (${this.state}): ${this.message}`; }
 }
 K.SqlError = SqlError;
-const syntax = (near, line) => new SqlError(1064, '42000', `You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near '${near}' at line ${line || 1}`);
+const syntax = (near, line) => new SqlError(1064, '42000', `You have an error in your SQL syntax; check the manual that corresponds to your ${K.PRODUCT()} server version for the right syntax to use near '${near}' at line ${line || 1}`);
 K.syntax = syntax;
 
 /* ---------- lekser ---------- */
@@ -208,7 +208,7 @@ function Parser(src) {
         if (optW('SEPARATOR')) { node.sep = T[p].v; p++; }
       }
       O(')');
-      if (isW('OVER')) throw new SqlError(1235, '42000', "This version of MariaDB doesn't yet support 'window functions in this course'");
+      if (isW('OVER')) throw new SqlError(1235, '42000', `This version of ${K.PRODUCT()} doesn't yet support 'window functions in this course'`);
       return withSrc(st, node);
     }
     // kolumna: a, t.a, db.t.a, t.*
@@ -379,7 +379,7 @@ function Parser(src) {
 
   /* --- instrukcje --- */
   function userSpec() { const u = strOrIdent(); let host = '%'; if (T[p].k === 'v' && T[p].v.startsWith('@')) { host = T[p].v.slice(1).replace(/^['`"]|['`"]$/g, ''); p++; } else if (isO('@')) { p++; host = strOrIdent(); } return { user: u, host }; }
-  function userSpecs() { const l = []; do { const u = userSpec(); if (optW('IDENTIFIED')) { if (optW('BY')) { if (optW('PASSWORD')) u.hash = T[p++].v; else u.pass = T[p++].v; } else if (optW('WITH')) { identAny(); if (optW('BY') || optW('AS')) u.pass = T[p++].v; } } l.push(u); } while (optO(',')); return l; }
+  function userSpecs(noIdent) { const l = []; do { const u = userSpec(); if (noIdent && K.isMy() && isW('IDENTIFIED')) throw err(); if (optW('IDENTIFIED')) { if (optW('BY')) { if (optW('PASSWORD')) u.hash = T[p++].v; else u.pass = T[p++].v; } else if (optW('WITH')) { identAny(); if (optW('BY') || optW('AS')) u.pass = T[p++].v; } } l.push(u); } while (optO(',')); return l; }
   function privList() {
     const l = [];
     do {
@@ -424,7 +424,7 @@ function Parser(src) {
       case 'UPDATE': return updateStmt();
       case 'DELETE': return deleteStmt();
       case 'GRANT': {
-        p++; const privs = privList(); W('ON'); const on = privTarget(); W('TO'); const users = userSpecs(); let grantOpt = false; if (optW('WITH', 'GRANT', 'OPTION')) grantOpt = true;
+        p++; const privs = privList(); W('ON'); const on = privTarget(); W('TO'); const users = userSpecs(true); let grantOpt = false; if (optW('WITH', 'GRANT', 'OPTION')) grantOpt = true;
         return { k: 'grant', privs, on, users, grantOpt };
       }
       case 'REVOKE': {
@@ -435,7 +435,7 @@ function Parser(src) {
       }
       case 'SET': {
         p++;
-        if (optW('PASSWORD')) { let u = null; if (optW('FOR')) u = userSpec(); O('='); let pass; if (optW('PASSWORD')) { O('('); pass = T[p++].v; O(')'); } else pass = T[p++].v; return { k: 'setpass', u, pass }; }
+        if (optW('PASSWORD')) { let u = null; if (optW('FOR')) u = userSpec(); O('='); let pass; if (optW('PASSWORD')) { if (K.isMy()) throw err(); O('('); pass = T[p++].v; O(')'); } else pass = T[p++].v; return { k: 'setpass', u, pass }; }
         if (optW('NAMES') || optW('CHARACTER', 'SET') || optW('CHARSET')) { strOrIdent(); if (optW('COLLATE')) strOrIdent(); return { k: 'noop' }; }
         if (optW('AUTOCOMMIT')) { O('='); const v = expr(); return { k: 'autocommit', v }; }
         const l = [];
@@ -624,7 +624,8 @@ K.typeStr = function (ty) {
   const b = ty.base.toLowerCase();
   if (ty.base === 'ENUM' || ty.base === 'SET') return `${b}(${ty.values.map(v => "'" + v.replace(/'/g, "''") + "'").join(',')})`;
   let s = b;
-  if (INT_DW[ty.base] || ty.base === 'CHAR' || ty.base === 'VARCHAR' || ty.base === 'BINARY' || ty.base === 'VARBINARY' || ty.base === 'YEAR' || ty.base === 'BIT') s += `(${ty.len})`;
+  if (K.isMy() && (INT_DW[ty.base] && !(ty.base === 'TINYINT' && ty.len === 1) && !ty.zerofill || ty.base === 'YEAR')) { /* MySQL 8: bez szerokości wyświetlania */ }
+  else if (INT_DW[ty.base] || ty.base === 'CHAR' || ty.base === 'VARCHAR' || ty.base === 'BINARY' || ty.base === 'VARBINARY' || ty.base === 'YEAR' || ty.base === 'BIT') s += `(${ty.len})`;
   else if (ty.base === 'DECIMAL') s += `(${ty.len},${ty.scale})`;
   else if ((ty.base === 'FLOAT' || ty.base === 'DOUBLE') && ty.len !== undefined) s += `(${ty.len},${ty.scale || 0})`;
   if (ty.unsigned) s += ' unsigned';

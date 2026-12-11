@@ -424,7 +424,7 @@ const FN = {
   LAST_INSERT_ID: (a, c) => (a.length ? (c.sess.lastId = num(a[0])) : c.sess.lastId),
   ROW_COUNT: (a, c) => c.sess.rowCount, FOUND_ROWS: (a, c) => c.sess.foundRows,
   MD5: a => nn(a, s => K.md5(str(s))), SHA1: a => nn(a, s => K.sha1hex(str(s))), SHA: a => FN.SHA1(a),
-  PASSWORD: a => nn(a, s => K.passHash(str(s))),
+  PASSWORD: a => { if (K.isMy()) throw new K.SqlError(1064, '42000', `You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '('${str(a[0])}')' at line 1`); return nn(a, s => K.passHash(str(s))); },
   UUID: (a, c) => c.sess.uuid(),
   BINARY: a => a[0],
   CHARSET: () => 'utf8mb4', COLLATION: () => 'utf8mb4_polish_ci',
@@ -501,5 +501,10 @@ K.md5 = function (s) {
   return [a0, b0, c0, d0].map(v => [0, 1, 2, 3].map(k => ((v >>> (k * 8)) & 255).toString(16).padStart(2, '0')).join('')).join('');
 };
 K.VERSION = '10.4.32-MariaDB';
+/* dialekt serwera: 'mariadb' (XAMPP, MariaDB 10.4) albo 'mysql' (MySQL 8.0) */
+K.DIALECT = 'mariadb';
+K.isMy = () => K.DIALECT === 'mysql';
+K.PRODUCT = () => (K.DIALECT === 'mysql' ? 'MySQL' : 'MariaDB');
+K.setDialect = function (d) { K.DIALECT = d === 'mysql' ? 'mysql' : 'mariadb'; K.VERSION = K.DIALECT === 'mysql' ? '8.0.40' : '10.4.32-MariaDB'; };
 
 })(typeof window !== 'undefined' ? (window.KSQL = window.KSQL || {}) : (globalThis.KSQL = globalThis.KSQL || {}));

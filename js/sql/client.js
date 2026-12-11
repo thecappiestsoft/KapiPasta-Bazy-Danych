@@ -3,7 +3,7 @@
 (function (K) {
 'use strict';
 const lc = s => String(s).toLowerCase();
-const HELP_MYSQL = `General information about MariaDB can be found at
+const HELP_MYSQL0 = `General information about MariaDB can be found at
 http://mariadb.org
 
 List of all client commands:
@@ -21,13 +21,14 @@ status    (\\s) Get status information from the server.
 system    (\\!) Execute a system shell command.
 use       (\\u) Use another database. Takes database name as argument.
 warnings  (\\W) Show warnings after every statement.`;
+const HELP_MYSQL = { toString: () => (K.isMy() ? HELP_MYSQL0.replace('General information about MariaDB can be found at\nhttp://mariadb.org', 'For information about MySQL products and services, visit:\n   http://www.mysql.com/').replace(/MariaDB server/g, 'MySQL server') : HELP_MYSQL0) };
 
 class Console {
   // o: { srv, files: { 'nazwa.sql': '...' }, cwd, lang }
   constructor(o = {}) {
     this.srv = o.srv || K.createServer();
     this.files = o.files || {};
-    this.cwd = o.cwd || 'C:\\xampp';
+    this.cwd = o.cwd || (K.isMy() ? 'C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin' : 'C:\\xampp');
     this.mode = 'shell'; this.sess = null; this.buf = ''; this.pending = null; this.showWarn = false;
     this.history = [];
   }
@@ -35,9 +36,10 @@ class Console {
     if (this.pending) return this.pending.prompt;
     if (this.mode === 'shell') return `${this.cwd}>`;
     if (this.buf) return '    -> ';
+    if (K.isMy()) return 'mysql> ';
     return `MariaDB [${this.sess && this.sess.db ? this.srv.db(this.sess.db).name : '(none)'}]> `;
   }
-  banner() { return `Welcome to the MariaDB monitor.  Commands end with ; or \\g.\nYour MariaDB connection id is 8\nServer version: ${K.VERSION} mariadb.org binary distribution\n\nCopyright (c) 2000, 2018, Oracle, MariaDB Corporation Ab and others.\n\nType 'help;' or '\\h' for help. Type '\\c' to clear the current input statement.\n`; }
+  banner() { if (K.isMy()) return `Welcome to the MySQL monitor.  Commands end with ; or \\g.\nYour MySQL connection id is 8\nServer version: ${K.VERSION} MySQL Community Server - GPL\n\nCopyright (c) 2000, 2024, Oracle and/or its affiliates.\n\nOracle is a registered trademark of Oracle Corporation and/or its\naffiliates. Other names may be trademarks of their respective\nowners.\n\nType 'help;' or '\\h' for help. Type '\\c' to clear the current input statement.\n`; return `Welcome to the MariaDB monitor.  Commands end with ; or \\g.\nYour MariaDB connection id is 8\nServer version: ${K.VERSION} mariadb.org binary distribution\n\nCopyright (c) 2000, 2018, Oracle, MariaDB Corporation Ab and others.\n\nType 'help;' or '\\h' for help. Type '\\c' to clear the current input statement.\n`; }
   /* wiersz od użytkownika -> tekst odpowiedzi (może być pusty) */
   input(line) {
     this.history.push(line);
@@ -118,8 +120,8 @@ class Console {
     const t = line.trim();
     if (!this.buf) {
       const m = /^(\\q|exit|quit)\s*;?$/i.exec(t); if (m) { this.mode = 'shell'; this.sess = null; return 'Bye'; }
-      if (/^(\\h|\\\?|help|\?)\s*;?$/i.test(t)) return HELP_MYSQL;
-      if (/^(\\s|status)\s*;?$/i.test(t)) return `--------------\nmysql  Ver 15.1 Distrib ${K.VERSION}, for Win64 (AMD64)\n\nConnection id:\t\t8\nCurrent database:\t${this.sess.db ? this.srv.db(this.sess.db).name : ''}\nCurrent user:\t\t${this.sess.user.user}@localhost\nServer:\t\t\tMariaDB\nServer version:\t\t${K.VERSION} mariadb.org binary distribution\nConnection:\t\tlocalhost via TCP/IP\nServer characterset:\tutf8mb4\nTCP port:\t\t3306\n--------------`;
+      if (/^(\\h|\\\?|help|\?)\s*;?$/i.test(t)) return String(HELP_MYSQL);
+      if (/^(\\s|status)\s*;?$/i.test(t)) return K.isMy() ? `--------------\nmysql  Ver ${K.VERSION} for Win64 on x86_64 (MySQL Community Server - GPL)\n\nConnection id:\t\t8\nCurrent database:\t${this.sess.db ? this.srv.db(this.sess.db).name : ''}\nCurrent user:\t\t${this.sess.user.user}@localhost\nServer version:\t\t${K.VERSION} MySQL Community Server - GPL\nConnection:\t\tlocalhost via TCP/IP\nServer characterset:\tutf8mb4\nTCP port:\t\t3306\n--------------` : `--------------\nmysql  Ver 15.1 Distrib ${K.VERSION}, for Win64 (AMD64)\n\nConnection id:\t\t8\nCurrent database:\t${this.sess.db ? this.srv.db(this.sess.db).name : ''}\nCurrent user:\t\t${this.sess.user.user}@localhost\nServer:\t\t\tMariaDB\nServer version:\t\t${K.VERSION} mariadb.org binary distribution\nConnection:\t\tlocalhost via TCP/IP\nServer characterset:\tutf8mb4\nTCP port:\t\t3306\n--------------`;
       let m2 = /^(?:use|\\u)\s+`?([\w$\u0080-\uffff]+)`?\s*;?$/i.exec(t);
       if (m2) return this.exec1(`USE \`${m2[1]}\``);
       m2 = /^(?:source|\\\.)\s+(.+?)\s*;?$/i.exec(t);

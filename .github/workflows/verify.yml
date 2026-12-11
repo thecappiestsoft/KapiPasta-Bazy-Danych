@@ -26,7 +26,9 @@ jobs:
         with:
           python-version: '3.12'
       # Python jest potrzebny do sprawdzania zadań z mysql.connector (tools/pyrun.js uruchamia python3).
-      - name: Build and verify all content
+      - name: Build and verify all content (MariaDB)
         run: node tools/build.js --check
+      - name: Build and verify all content (MySQL)
+        run: node tools/build.js --check --dialect=mysql
       - name: Single-file bundle
-        run: node tools/build.js && node tools/bundle.js
+        run: node tools/build.js && node tools/build.js --dialect=mysql && node tools/bundle.js

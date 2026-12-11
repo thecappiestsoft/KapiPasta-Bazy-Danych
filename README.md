@@ -8,9 +8,21 @@ Materiał przygotowuje do **egzaminu zawodowego INF.03** (część: bazy danych)
 - przegląd do części pisemnej,
 - arkusze próbne części praktycznej (kwerendy i skrypt PHP).
 
+## Dwa kursy do wyboru
+
+- **SQL · MariaDB** – serwer jak w XAMPP (MariaDB 10.4), zgodny ze środowiskiem egzaminu INF.03.
+- **SQL · MySQL** – ten sam materiał na serwerze MySQL 8.0, z różnicami, które spotkasz w praktyce:
+  - tryb `ONLY_FULL_GROUP_BY` (błędy 1055 i 1140),
+  - wyniki `GROUP BY` nie są sortowane,
+  - nie ma `GRANT … IDENTIFIED BY` ani funkcji `PASSWORD()`,
+  - typy całkowite bez szerokości wyświetlania (`int` zamiast `int(11)`),
+  - komunikaty błędów, znak zachęty `mysql>` i baner klienta jak w MySQL.
+
+  Postęp w obu kursach jest liczony osobno; kurs zmienia się na stronie startowej.
+
 ## Co jest w środku
 
-- **20 działów, ponad 740 zadań**, na trzech poziomach trudności:
+- **20 działów, ponad 740 zadań** w każdym kursie, na trzech poziomach trudności:
   1. Serwer i konsola: XAMPP, phpMyAdmin, klient `mysql`, przywracanie bazy, `mysqldump`
   2. Pojęcia: tabela, klucze, typy danych
   3. SELECT, aliasy, DISTINCT, ORDER BY, LIMIT
@@ -39,7 +51,7 @@ Materiał przygotowuje do **egzaminu zawodowego INF.03** (część: bazy danych)
   - pisanie zapytań, skryptów PHP i programów w Pythonie.
 
   Rozwiązanie jest sprawdzane przez wykonanie go na świeżej kopii bazy i porównanie wyniku: wierszy zapytania, zawartości tabel, struktury (DESCRIBE, klucze), kont i uprawnień albo strony wygenerowanej przez PHP.
-- **KapiSQL** – własny silnik SQL w JavaScripcie, zgodny z MariaDB 10.4 (XAMPP): DDL i DML, złączenia, podzapytania, agregaty, klucze obce z CASCADE / SET NULL, CHECK, tryb ścisły, użytkownicy i uprawnienia do kolumn, komunikaty błędów jak w MariaDB.
+- **KapiSQL** – własny silnik SQL w JavaScripcie, zgodny z MariaDB 10.4 (XAMPP) albo MySQL 8.0 (zależnie od wybranego kursu): DDL i DML, złączenia, podzapytania, agregaty, klucze obce z CASCADE / SET NULL, CHECK, tryb ścisły, użytkownicy i uprawnienia do kolumn, komunikaty błędów jak w MariaDB.
 - **phpMyAdmin albo konsola** – wyniki w widoku phpMyAdmin lub w oknie `cmd` z klientem `mysql` (przełącznik na pasku).
 - **🗄️ Podgląd bazy** w każdym zadaniu: dane i struktura tabel.
 - **KapiPHP** – interpreter PHP 8.2 (podzbiór) z `mysqli` (proceduralnym i obiektowym, z zapytaniami przygotowanymi) i formularzami `$_POST` / `$_GET`.
@@ -63,7 +75,8 @@ Jest też wersja w jednym pliku: `node tools/bundle.js` tworzy `dist/kapipasta-b
 Treść kursu leży w `content/*.js` (po polsku, z angielskim tłumaczeniem w `T('pl', 'en')`). Bazy danych kursu są w `content/_dbs.js`.
 
 ```bash
-node tools/build.js            # buduje js/data/course.js (PL i EN)
+node tools/build.js            # buduje js/data/course.js (kurs MariaDB, PL i EN)
+node tools/build.js --dialect=mysql   # buduje js/data/course-mysql.js (kurs MySQL)
 node tools/build.js --check    # tylko sprawdza, nic nie zapisuje
 node tools/build.js --only=16  # tylko wybrane działy
 ```

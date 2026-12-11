@@ -1,8 +1,9 @@
 /* ================= KapiPasta - Bazy Danych ================= */
 const LS = 'kapidb-v1', LST = 'kapidb-teacher-v1';
-const COURSE_IDS = ['sql'];
+const COURSE_IDS = ['sql', 'mysql'];
 const CINFO = {
   sql: { name: 'SQL · MariaDB', ide: 'pma', ext: 'sql', logo: 'SQL', fw: 'MariaDB 10.4 · PHP 8.2 · XAMPP' },
+  mysql: { name: 'SQL · MySQL', ide: 'pma', ext: 'sql', logo: 'My', fw: 'MySQL 8.0 · PHP 8.2 · phpMyAdmin' },
 };
 // pola postępu trzymane osobno dla każdego kursu
 const PERK = ['xp', 'done', 'stars', 'badges', 'combo', 'bestCombo', 'codeRuns', 'sbRuns', 'drafts', 'proofs', 'time', 'away', 'clip', 'unlockedCh', 'grades', 'created', 'stage'];
@@ -20,7 +21,7 @@ const normStage = v => ([1, 2, 3].includes(+v) ? +v : 1);
 S.stage = normStage(S.stage);
 if (!S.mode) S.mode = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
 function stashCourse() { const o = {}; PERK.forEach(k => { o[k] = S[k]; }); S.per[S.course] = o; }
-function loadCourse(cid) { const o = Object.assign(PERDEF(), S.per[cid] || {}); PERK.forEach(k => { S[k] = o[k]; }); S.course = cid; S.stage = normStage(S.stage); }
+function loadCourse(cid) { const o = Object.assign(PERDEF(), S.per[cid] || {}); PERK.forEach(k => { S[k] = o[k]; }); S.course = cid; S.stage = normStage(S.stage); if (window.KSQL && KSQL.setDialect) KSQL.setDialect(cid === 'mysql' ? 'mysql' : 'mariadb'); }
 loadCourse(S.course);
 const save = () => { S.lastSeen = Date.now(); stashCourse(); lsSet(LS, S); };
 window.S = S;
@@ -233,7 +234,7 @@ function courseProg(cid) {
 }
 /* unlock codes from the teacher: KAPI-<course letter><chapters as a base36 bit mask>[-G<grade thresholds>]-<check>
    grade part: 5 × 2 base36 chars = thresholds (%) for grades 2..6; a new code replaces the previous one (also the thresholds) */
-const CLET = { sql: 'S' };
+const CLET = { sql: 'S', mysql: 'M' };
 const unlockSum = m => (parseInt(fnv(SALT + '|unlock|' + m), 16) % 1296).toString(36).toUpperCase().padStart(2, '0');
 function gradePart(g) { if (!g || g.length !== 6 || g.every((x, i) => Math.abs(x - GRADE_MIN[i]) < 1e-9)) return ''; return 'G' + g.slice(1).map(x => Math.round(x * 100).toString(36).toUpperCase().padStart(2, '0')).join(''); }
 function makeUnlockCode(indexes, grades, cid = S.course) { let m = 0; indexes.forEach(i => { m += 2 ** i; }); const b = CLET[cid] + m.toString(36).toUpperCase(); const g = gradePart(grades); const body = g ? `${b}-${g}` : b; return `KAPI-${body}-${unlockSum(body)}`; }
@@ -267,7 +268,7 @@ function statsOf(st) {
 function switchCourse(cid, silent) {
   if (!COURSE_IDS.includes(cid) || cid === S.course) return;
   timeTick(null); stashCourse(); loadCourse(cid); save();
-  V.view = 'welcome'; V.tabs = []; V.ans = {}; V.open = {}; SB.files = null; SB.ftab = null; SB.res = null; SB.out = null;
+  V.view = 'welcome'; V.tabs = []; V.ans = {}; V.open = {}; SB.files = null; SB.ftab = null; SB.res = null; SB.out = null; if (window.SBX) { SBX.srv = null; SBX.con = null; SBX.run = null; SBX.conLog = ''; }
   if (!silent) { render(); kapiSay(tr('courseNow', { c: CINFO[cid].name }), 'wow'); }
 }
 

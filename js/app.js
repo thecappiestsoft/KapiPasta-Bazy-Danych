@@ -960,7 +960,7 @@ async function encodeProgress(obj) {
   return `${PFX}.${fl}.${sum}.${b64e(xorb(bytes))}`;
 }
 async function decodeProgress(text) {
-  const m = (text || '').replace(/\s+/g, '').match(/KAPIDROID1\.([pz])\.([0-9a-f]{8})\.([A-Za-z0-9_-]+)/); if (!m) throw new Error('fmt');
+  const m = (text || '').replace(/\s+/g, '').match(new RegExp(PFX + '\\.([pz])\\.([0-9a-f]{8})\\.([A-Za-z0-9_-]+)')); if (!m) throw new Error('fmt');
   let bytes = xorb(b64d(m[3])); if (m[1] === 'z') bytes = await zip(bytes, 'd');
   const json = new TextDecoder().decode(bytes); if (fnv(SALT + json) !== m[2]) throw new Error('sum');
   const o = JSON.parse(json); if (o.app !== 'kapidb') throw new Error('app'); if (!COURSE_IDS.includes(o.course)) o.course = 'sql'; return o;
